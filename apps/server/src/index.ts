@@ -9,6 +9,7 @@ import { evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { ENV } from "./env.server";
+import { globalErrorHandler, notFoundHandler } from "./error-handler";
 import { auth } from "./services";
 
 initLogger({
@@ -44,6 +45,9 @@ app.use("*", async (c, next) => {
 });
 
 app.on(["POST", "GET"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
+
+app.onError(globalErrorHandler);
+app.notFound(notFoundHandler);
 
 app.get("/", (c) => c.text("OK"));
 
