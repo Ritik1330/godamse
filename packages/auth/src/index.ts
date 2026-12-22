@@ -1,5 +1,6 @@
 import { expo } from "@better-auth/expo";
 import type { Database } from "@godamse/db";
+import { generateId } from "@godamse/utils";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 
@@ -32,6 +33,9 @@ export function createAuth(
 		secret: env.BETTER_AUTH_SECRET,
 		baseURL: env.BETTER_AUTH_URL,
 		advanced: {
+			database: {
+				generateId: () => generateId(),
+			},
 			defaultCookieAttributes: {
 				sameSite: "none",
 				secure: true,

@@ -1,21 +1,22 @@
 {
   "name": "@godamse/auth",
+  "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./*": "./src/*.ts"
   },
-  "type": "module",
   "scripts": {
     "check-types": "tsc --noEmit"
   },
-  "devDependencies": {
-    "typescript": "^6.0.3",
-    "@godamse/config": "*"
-  },
   "dependencies": {
-    "zod": "^4.6.7",
+    "@better-auth/expo": "1.7.30",
     "@godamse/db": "*",
+    "@godamse/utils": "*",
     "better-auth": "1.7.30",
-    "@better-auth/expo": "1.7.30"
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@godamse/config": "*",
+    "typescript": "^6.0.3"
   }
 }

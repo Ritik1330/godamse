@@ -8,13 +8,14 @@
   "scripts": {
     "check-types": "tsc --noEmit"
   },
-  "devDependencies": {
-    "typescript": "^6.0.3",
-    "@godamse/config": "*",
-    "varlock": "1.26.0"
-  },
   "dependencies": {
-    "zod": "^4.6.7",
-    "mongoose": "^9.13.6"
+    "@godamse/utils": "*",
+    "mongoose": "^9.13.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@godamse/config": "*",
+    "typescript": "^6.0.3",
+    "varlock": "1.26.0"
   }
 }
