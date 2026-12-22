@@ -1,6 +1,5 @@
-lint-staged
-# ultracite
 #!/bin/sh
+# ultracite
 # Fix only the staged files
 STAGED_FILES=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR)
 if [ -z "$STAGED_FILES" ]; then
