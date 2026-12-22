@@ -1,0 +1,3 @@
+{
+  "extends": "@godamse/config/tsconfig.base.json",
+}

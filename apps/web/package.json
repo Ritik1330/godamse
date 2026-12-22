@@ -1,0 +1,38 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "check-types": "tsc --noEmit",
+    "start": "next start",
+    "env:generate": "varlock codegen"
+  },
+  "dependencies": {
+    "@godamse/ui": "*",
+    "@swc/helpers": "^0.5.24",
+    "lucide-react": "^1.92.0",
+    "next": "^16.5.2",
+    "next-themes": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "zod": "^4.6.7",
+    "varlock": "1.26.0",
+    "@varlock/nextjs-integration": "2.0.1",
+    "better-auth": "1.7.30",
+    "@tanstack/react-form": "^1.33.6",
+    "evlog": "^2.40.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "@godamse/config": "*"
+  }
+}

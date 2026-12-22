@@ -1,0 +1,39 @@
+// Better-T-Stack project metadata
+//
+// Keep this file to use the `add` command.
+// Add addons: npx create-better-t-stack@latest add
+//
+// Docs: https://better-t-stack.dev/docs
+// Stack Builder: https://better-t-stack.dev/new
+
+{
+  "$schema": "https://r2.better-t-stack.dev/schema.json",
+  "version": "3.49.7",
+  "createdAt": "2026-12-22T07:45:38.624Z",
+  "reproducibleCommand": "npx create-better-t-stack@latest godamse --frontend next native-bare --backend hono --runtime node --database mongodb --orm mongoose --api none --auth better-auth --payments none --addons biome evlog husky mcp pwa turborepo ultracite --examples none --db-setup none --web-deploy vercel --server-deploy vercel --git --package-manager npm --install",
+  "database": "mongodb",
+  "orm": "mongoose",
+  "backend": "hono",
+  "runtime": "node",
+  "frontend": [
+    "next",
+    "native-bare"
+  ],
+  "addons": [
+    "biome",
+    "evlog",
+    "husky",
+    "mcp",
+    "pwa",
+    "turborepo",
+    "ultracite"
+  ],
+  "examples": [],
+  "auth": "better-auth",
+  "payments": "none",
+  "packageManager": "npm",
+  "dbSetup": "none",
+  "api": "none",
+  "webDeploy": "vercel",
+  "serverDeploy": "vercel"
+}
