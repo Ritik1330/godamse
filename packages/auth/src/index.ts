@@ -3,11 +3,11 @@ import type { Database } from "@godamse/db";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 
-export interface AuthConfig {
+export type AuthConfig = {
 	BETTER_AUTH_SECRET: string;
 	BETTER_AUTH_URL: string;
 	CORS_ORIGIN: string;
-}
+};
 
 export const getTrustedOrigins = (
 	corsOrigin: string,
