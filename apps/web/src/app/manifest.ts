@@ -4,8 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
 	return {
 		name: "godamse",
 		short_name: "godamse",
-		description:
-			"my pwa app",
+		description: "my pwa app",
 		start_url: "/",
 		display: "standalone",
 		background_color: "#ffffff",

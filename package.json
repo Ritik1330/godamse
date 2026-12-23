@@ -7,46 +7,46 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "turbo run dev",
     "build": "turbo run build",
+    "check": "ultracite check",
     "check-types": "turbo run check-types",
-    "dev:native": "turbo run dev -F native --",
-    "dev:web": "turbo run dev -F web --",
-    "dev:server": "turbo run dev -F server --",
+    "deploy": "npx --yes vercel deploy",
+    "deploy:check": "npx --yes vercel deploy --dry",
+    "deploy:prod": "npx --yes vercel deploy --prod",
     "deploy:setup": "npx --yes vercel link",
+    "dev": "turbo run dev",
+    "dev:native": "turbo run dev -F native --",
+    "dev:server": "turbo run dev -F server --",
     "dev:vercel": "npx --yes vercel dev -L",
+    "dev:web": "turbo run dev -F web --",
+    "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./apps/native/ && varlock codegen --path ./packages/db/",
     "env:preview": "tsx scripts/sync-vercel-env.ts preview",
     "env:production": "tsx scripts/sync-vercel-env.ts production",
-    "deploy": "npx --yes vercel deploy",
-    "deploy:prod": "npx --yes vercel deploy --prod",
-    "deploy:check": "npx --yes vercel deploy --dry",
-    "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./apps/native/ && varlock codegen --path ./packages/db/",
-    "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./apps/native/ && varlock codegen --path ./packages/db/",
-    "check": "ultracite check",
     "fix": "ultracite fix",
+    "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./apps/native/ && varlock codegen --path ./packages/db/",
     "prepare": "husky"
   },
-  "packageManager": "npm@12.1.0",
-  "allowScripts": {
-    "esbuild": true,
-    "sharp": true
+  "overrides": {
+    "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
   },
   "dependencies": {
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@types/node": "^26.6.12",
+    "@biomejs/biome": "2.6.9",
     "@godamse/config": "*",
-    "varlock": "1.26.0",
+    "@types/node": "^26.6.12",
+    "husky": "latest",
     "tsx": "^4.23.16",
     "turbo": "^2.11.15",
+    "typescript": "^6.0.3",
     "ultracite": "8.3.2",
-    "@biomejs/biome": "2.6.9",
-    "husky": "latest"
+    "varlock": "1.26.0"
   },
-  "overrides": {
-    "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
+  "packageManager": "npm@12.1.0",
+  "allowScripts": {
+    "esbuild": true,
+    "sharp": true
   },
   "varlock": {
     "loadPath": "./apps/server/"

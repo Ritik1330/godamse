@@ -1,9 +1,9 @@
-import type { EvlogVariables } from "evlog/hono";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { ZodError } from "zod";
 import { ENV } from "./env.server";
+import type { AppEnv } from "./lib/factory";
 
 export type ApiErrorCode =
 	| "DATABASE_UNAVAILABLE"
@@ -241,7 +241,7 @@ const resolveError = (err: Error): ResolvedError => {
 	};
 };
 
-export const globalErrorHandler = (err: Error, c: Context<EvlogVariables>) => {
+export const globalErrorHandler = (err: Error, c: Context<AppEnv>) => {
 	const log = c.get("log");
 
 	if (err instanceof HTTPException) {
@@ -296,7 +296,7 @@ export const globalErrorHandler = (err: Error, c: Context<EvlogVariables>) => {
 	);
 };
 
-export const notFoundHandler = (c: Context<EvlogVariables>) =>
+export const notFoundHandler = (c: Context<AppEnv>) =>
 	c.json(
 		buildErrorBody({
 			status: 404,

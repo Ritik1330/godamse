@@ -4,12 +4,11 @@ import { initLogger } from "evlog";
 import type { BetterAuthInstance } from "evlog/better-auth";
 import { createAuthMiddleware } from "evlog/better-auth";
 import { createFsDrain } from "evlog/fs";
-import type { EvlogVariables } from "evlog/hono";
 import { evlog } from "evlog/hono";
-import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { ENV } from "./env.server";
 import { globalErrorHandler, notFoundHandler } from "./error-handler";
+import { factory } from "./lib/factory";
 import { auth } from "./services";
 
 initLogger({
@@ -21,20 +20,20 @@ const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 	maskEmail: true,
 });
 
-const app = new Hono<EvlogVariables>();
-
 const allowedOrigins = getTrustedOrigins(ENV.CORS_ORIGIN);
+
+const app = factory.createApp();
 
 app.use(
 	evlog({
-		drain: process.env.NODE_ENV === "production" ? undefined : createFsDrain(),
+		drain: ENV.NODE_ENV === "production" ? undefined : createFsDrain(),
 	})
 );
 app.use(
 	"/*",
 	cors({
 		origin: allowedOrigins,
-		allowMethods: ["GET", "POST", "OPTIONS"],
+		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		allowHeaders: ["Content-Type", "Authorization", "expo-origin"],
 		credentials: true,
 	})
@@ -46,11 +45,16 @@ app.use("*", async (c, next) => {
 
 app.on(["POST", "GET"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
 
+const v1Routes = factory.createApp();
+
+const routes = app.route("/api/v1", v1Routes);
+
 app.onError(globalErrorHandler);
 app.notFound(notFoundHandler);
 
 app.get("/", (c) => c.text("OK"));
 
+export type AppType = typeof routes;
 export default app;
 
 if (!process.env.VERCEL) {

@@ -7,15 +7,8 @@ import { parseEnv } from "node:util";
 const DEFAULT_ENVIRONMENT = "preview";
 const VALID_ENVIRONMENTS = new Set(["development", "preview", "production"]);
 const VERCEL_COMMAND = ["npx", "--yes", "vercel"] as const;
-const DEFAULT_FILES = [
-	"apps/web/.env",
-	"apps/server/.env",
-];
-const SKIP_KEYS = new Set([
-	"BETTER_AUTH_URL",
-	"CORS_ORIGIN",
-	"NODE_ENV",
-]);
+const DEFAULT_FILES = ["apps/web/.env", "apps/server/.env"];
+const SKIP_KEYS = new Set(["BETTER_AUTH_URL", "CORS_ORIGIN", "NODE_ENV"]);
 const OVERRIDE_KEYS = new Map([
 	["NEXT_PUBLIC_SERVER_URL", "/api"],
 	["NUXT_PUBLIC_SERVER_URL", "/api"],
@@ -26,11 +19,16 @@ const OVERRIDE_KEYS = new Map([
 const args = process.argv.slice(2);
 const separatorIndex = args.indexOf("--");
 const scriptArgs = separatorIndex === -1 ? args : args.slice(0, separatorIndex);
-const forwardedArgs = separatorIndex === -1 ? [] : args.slice(separatorIndex + 1);
+const forwardedArgs =
+	separatorIndex === -1 ? [] : args.slice(separatorIndex + 1);
 
 const environment =
-	scriptArgs[0] && VALID_ENVIRONMENTS.has(scriptArgs[0]) ? scriptArgs[0] : DEFAULT_ENVIRONMENT;
-const remainingArgs = scriptArgs.slice(VALID_ENVIRONMENTS.has(scriptArgs[0] ?? "") ? 1 : 0);
+	scriptArgs[0] && VALID_ENVIRONMENTS.has(scriptArgs[0])
+		? scriptArgs[0]
+		: DEFAULT_ENVIRONMENT;
+const remainingArgs = scriptArgs.slice(
+	VALID_ENVIRONMENTS.has(scriptArgs[0] ?? "") ? 1 : 0
+);
 // Split remaining args into env-file paths and passthrough Vercel CLI flags.
 // A bare token counts as a file only when it exists on disk, so flags and their
 // values (e.g. `--scope my-team`) forward correctly regardless of argument order.
@@ -63,8 +61,12 @@ for (const file of envFiles) {
 		? new Set(Object.keys(parseEnv(readFileSync(schemaFile, "utf8"))))
 		: undefined;
 
-	for (const [key, value] of Object.entries(parseEnv(readFileSync(file, "utf8")))) {
-		if (SKIP_KEYS.has(key)) continue;
+	for (const [key, value] of Object.entries(
+		parseEnv(readFileSync(file, "utf8"))
+	)) {
+		if (SKIP_KEYS.has(key)) {
+			continue;
+		}
 		if (declaredKeys && !declaredKeys.has(key)) {
 			undeclaredKeys.push(key);
 			continue;
@@ -79,11 +81,13 @@ for (const file of envFiles) {
 }
 
 if (undeclaredKeys.length > 0) {
-	console.log(`Skipping ${undeclaredKeys.join(", ")}: not declared in .env.schema.`);
+	console.log(
+		`Skipping ${undeclaredKeys.join(", ")}: not declared in .env.schema.`
+	);
 }
 if (emptyKeys.length > 0) {
 	console.warn(
-		`Warning: ${emptyKeys.join(", ")} ${emptyKeys.length === 1 ? "is" : "are"} empty in your .env file(s) and won't be synced. Required values must be set before deploying, or the build or server fails env validation.`,
+		`Warning: ${emptyKeys.join(", ")} ${emptyKeys.length === 1 ? "is" : "are"} empty in your .env file(s) and won't be synced. Required values must be set before deploying, or the build or server fails env validation.`
 	);
 }
 
@@ -91,19 +95,18 @@ if (emptyKeys.length > 0) {
 // env vars per deployment, so a fresh key on every sync never breaks a running deployment.
 env.set("_VARLOCK_ENV_KEY", randomBytes(32).toString("hex"));
 
-
 if (env.size === 0) {
 	console.log("No Vercel env vars found to sync.");
 	process.exit(0);
 }
 
-const LOCAL_VALUE_PATTERN = /localhost|127\.0\.0\.1|0\.0\.0\.0|^file:/i;
+const LOCAL_VALUE_PATTERN = /localhost|127\.0\.0\.1|0\.0\.0\.0|^file:/iu;
 const localKeys = [...env.entries()]
 	.filter(([, value]) => LOCAL_VALUE_PATTERN.test(value))
 	.map(([key]) => key);
 if (localKeys.length > 0) {
 	console.warn(
-		`Warning: ${localKeys.join(", ")} look${localKeys.length === 1 ? "s" : ""} like local-only value(s). Update them in your .env file(s) and re-run this sync if your deployed app should not point at local endpoints.`,
+		`Warning: ${localKeys.join(", ")} look${localKeys.length === 1 ? "s" : ""} like local-only value(s). Update them in your .env file(s) and re-run this sync if your deployed app should not point at local endpoints.`
 	);
 }
 
@@ -128,7 +131,7 @@ for (const [key, value] of env.entries()) {
 			encoding: "utf8",
 			// Windows resolves bunx/npx/pnpm via .cmd shims, which need a shell
 			shell: process.platform === "win32",
-		},
+		}
 	);
 
 	if (result.error) {
