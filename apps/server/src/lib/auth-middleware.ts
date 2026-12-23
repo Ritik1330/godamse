@@ -1,6 +1,19 @@
+import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { auth } from "../services";
+import type { AppEnv } from "./factory";
 import { factory } from "./factory";
+
+export const getOrgId = (c: Context<AppEnv>): string => {
+	const orgId = c.get("orgId");
+	if (!orgId) {
+		throw new HTTPException(403, {
+			message: "Select or create an organization first",
+		});
+	}
+
+	return orgId;
+};
 
 export const requireAuth = factory.defineMiddleware(async (c, next) => {
 	const session = await auth.api.getSession({

@@ -9,6 +9,10 @@ import { cors } from "hono/cors";
 import { ENV } from "./env.server";
 import { globalErrorHandler, notFoundHandler } from "./error-handler";
 import { factory } from "./lib/factory";
+import { customerRoutes } from "./routes/customer.route";
+import { productRoutes } from "./routes/product.route";
+import { supplierRoutes } from "./routes/supplier.route";
+import { warehouseRoutes } from "./routes/warehouse.route";
 import { auth } from "./services";
 
 initLogger({
@@ -45,7 +49,12 @@ app.use("*", async (c, next) => {
 
 app.on(["POST", "GET"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
 
-const v1Routes = factory.createApp();
+const v1Routes = factory
+	.createApp()
+	.route("/warehouses", warehouseRoutes)
+	.route("/products", productRoutes)
+	.route("/suppliers", supplierRoutes)
+	.route("/customers", customerRoutes);
 
 const routes = app.route("/api/v1", v1Routes);
 
