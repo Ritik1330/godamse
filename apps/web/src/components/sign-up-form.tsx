@@ -24,7 +24,7 @@ const signUpSchema = z.object({
 
 export default function SignUpForm({
 	onSwitchToSignIn,
-	redirectTo = "/dashboard",
+	redirectTo = "/owner/dashboard",
 }: SignUpFormProps) {
 	const router = useRouter();
 	const { isPending } = authClient.useSession();

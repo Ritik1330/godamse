@@ -23,7 +23,7 @@ const signInSchema = z.object({
 
 export default function SignInForm({
 	onSwitchToSignUp,
-	redirectTo = "/dashboard",
+	redirectTo = "/owner/dashboard",
 }: SignInFormProps) {
 	const router = useRouter();
 	const { isPending } = authClient.useSession();

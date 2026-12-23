@@ -8,6 +8,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@godamse/ui/components/card";
+import type { Route } from "next";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -42,7 +43,7 @@ export default function AcceptInvitationPage() {
 		}
 
 		toast.success("Invitation accepted");
-		router.push("/dashboard");
+		router.push("/owner/dashboard" as Route);
 		router.refresh();
 	};
 

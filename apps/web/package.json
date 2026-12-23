@@ -17,6 +17,7 @@
     "@varlock/nextjs-integration": "2.0.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "better-auth": "1.7.30",
+    "cn": "^0.5.2",
     "evlog": "^2.40.1",
     "lucide-react": "^1.92.0",
     "next": "^16.5.2",

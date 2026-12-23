@@ -10,7 +10,7 @@ import { authClient } from "@/lib/auth-client";
 
 const getSafeRedirect = (value: string | null): string => {
 	if (!value?.startsWith("/") || value.startsWith("//")) {
-		return "/dashboard";
+		return "/owner/dashboard";
 	}
 
 	return value;
