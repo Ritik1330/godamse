@@ -29,7 +29,7 @@ type ErrorBody = {
 		stack?: string;
 	};
 	details?: ValidationIssue[];
-	error: string;
+	message: string;
 	status: ContentfulStatusCode;
 	success: false;
 };
@@ -37,7 +37,7 @@ type ErrorBody = {
 type ResolvedError = {
 	code: ApiErrorCode;
 	details?: ValidationIssue[];
-	error: string;
+	message: string;
 	status: ContentfulStatusCode;
 };
 
@@ -81,7 +81,7 @@ const buildErrorBody = (
 		success: false,
 		status: resolved.status,
 		code: resolved.code,
-		error: resolved.error,
+		message: resolved.message,
 	};
 
 	if (resolved.details !== undefined) {
@@ -110,9 +110,42 @@ const formatZodError = (err: ZodError): ResolvedError => {
 	return {
 		status: 400,
 		code: "VALIDATION_ERROR",
-		error: `Validation failed: ${summary}`,
+		message: `Validation failed: ${summary}`,
 		details,
 	};
+};
+
+const formatStandardIssues = (
+	cause: unknown
+): ValidationIssue[] | undefined => {
+	if (!(isRecord(cause) && Array.isArray(cause.issues))) {
+		return undefined;
+	}
+
+	const issues: ValidationIssue[] = [];
+	for (const issue of cause.issues) {
+		if (!isRecord(issue) || typeof issue.message !== "string") {
+			continue;
+		}
+
+		const segments: string[] = [];
+		if (Array.isArray(issue.path)) {
+			for (const segment of issue.path) {
+				if (isRecord(segment) && "key" in segment) {
+					segments.push(String(segment.key));
+				} else {
+					segments.push(String(segment));
+				}
+			}
+		}
+
+		issues.push({
+			path: segments.length > 0 ? segments.join(".") : "field",
+			message: issue.message,
+		});
+	}
+
+	return issues.length > 0 ? issues : undefined;
 };
 
 const handleDuplicateKey = (error: ErrorLike): ResolvedError => {
@@ -122,7 +155,7 @@ const handleDuplicateKey = (error: ErrorLike): ResolvedError => {
 	return {
 		status: 409,
 		code: "DUPLICATE_KEY",
-		error: `${field} already exists`,
+		message: `${field} already exists`,
 	};
 };
 
@@ -131,7 +164,7 @@ const handleValidationError = (error: ErrorLike): ResolvedError => {
 		return {
 			status: 400,
 			code: "VALIDATION_ERROR",
-			error: "Validation failed",
+			message: "Validation failed",
 		};
 	}
 
@@ -145,7 +178,7 @@ const handleValidationError = (error: ErrorLike): ResolvedError => {
 	return {
 		status: 400,
 		code: "VALIDATION_ERROR",
-		error: messages.length > 0 ? messages.join(". ") : "Validation failed",
+		message: messages.length > 0 ? messages.join(". ") : "Validation failed",
 	};
 };
 
@@ -154,7 +187,7 @@ const handleCastError = (error: ErrorLike): ResolvedError => {
 	return {
 		status: 400,
 		code: "INVALID_FIELD",
-		error: `Invalid ${path}`,
+		message: `Invalid ${path}`,
 	};
 };
 
@@ -164,22 +197,22 @@ const namedHandlers: Record<string, (error: ErrorLike) => ResolvedError> = {
 	PayloadTooLargeError: () => ({
 		status: 413,
 		code: "PAYLOAD_TOO_LARGE",
-		error: "Request payload too large",
+		message: "Request payload too large",
 	}),
 	TimeoutError: () => ({
 		status: 408,
 		code: "REQUEST_TIMEOUT",
-		error: "Request timeout",
+		message: "Request timeout",
 	}),
 	SyntaxError: () => ({
 		status: 400,
 		code: "INVALID_JSON",
-		error: "Invalid JSON syntax",
+		message: "Invalid JSON syntax",
 	}),
 	MongoNetworkError: () => ({
 		status: 503,
 		code: "DATABASE_UNAVAILABLE",
-		error: "Database connection failed",
+		message: "Database connection failed",
 	}),
 };
 
@@ -204,7 +237,7 @@ const resolveError = (err: Error): ResolvedError => {
 	return {
 		status: toValidErrorStatus(error.status ?? error.statusCode),
 		code: "INTERNAL_ERROR",
-		error: "Internal Server Error",
+		message: "Internal Server Error",
 	};
 };
 
@@ -213,6 +246,25 @@ export const globalErrorHandler = (err: Error, c: Context<EvlogVariables>) => {
 
 	if (err instanceof HTTPException) {
 		const status = toValidErrorStatus(err.status);
+		const issues = formatStandardIssues(err.cause);
+
+		if (issues) {
+			const summary = issues
+				.map((item) => `${item.path}: ${item.message}`)
+				.join(", ");
+			log?.error(err, { status, code: "VALIDATION_ERROR" });
+
+			return c.json(
+				buildErrorBody({
+					status,
+					code: "VALIDATION_ERROR",
+					message: `Validation failed: ${summary}`,
+					details: issues,
+				}),
+				status
+			);
+		}
+
 		log?.error(err, { status, code: "HTTP_ERROR" });
 
 		if (err.res) {
@@ -223,7 +275,7 @@ export const globalErrorHandler = (err: Error, c: Context<EvlogVariables>) => {
 			buildErrorBody({
 				status,
 				code: "HTTP_ERROR",
-				error: err.message,
+				message: err.message,
 			}),
 			status
 		);
@@ -236,7 +288,7 @@ export const globalErrorHandler = (err: Error, c: Context<EvlogVariables>) => {
 
 	return c.json(
 		buildErrorBody(
-			isDev ? { ...resolved, error: err.message } : resolved,
+			isDev ? { ...resolved, message: err.message } : resolved,
 			err,
 			isDev
 		),
@@ -249,7 +301,7 @@ export const notFoundHandler = (c: Context<EvlogVariables>) =>
 		buildErrorBody({
 			status: 404,
 			code: "NOT_FOUND",
-			error: `Route ${c.req.path} not found`,
+			message: `Route ${c.req.path} not found`,
 		}),
 		404
 	);
