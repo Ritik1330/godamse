@@ -1,4 +1,5 @@
 import {
+	closeBucketHandler,
 	dispatchBucketHandler,
 	getBucketHandler,
 	listBucketsHandler,
@@ -9,4 +10,5 @@ export const bucketRoutes = factory
 	.createApp()
 	.get("/", listBucketsHandler)
 	.get("/:id", getBucketHandler)
-	.post("/dispatch", dispatchBucketHandler);
+	.post("/dispatch", dispatchBucketHandler)
+	.post("/:id/close", closeBucketHandler);

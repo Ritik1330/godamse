@@ -195,7 +195,12 @@ export default function WarehousesView() {
 											key={warehouse._id}
 										>
 											<TableCell className="font-medium">
-												{warehouse.name}
+												<Link
+													className="hover:underline"
+													href={`/owner/warehouses/${warehouse._id}` as Route}
+												>
+													{warehouse.name}
+												</Link>
 											</TableCell>
 											<TableCell>
 												<Badge variant="outline">{warehouse.code}</Badge>

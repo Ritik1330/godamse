@@ -6,6 +6,8 @@ import {
 	getBucketById,
 	listBuckets,
 } from "../modules/buckets/bucket.service";
+import { closeBucket } from "../modules/buckets/bucket-close.service";
+import { closeBucketSchema } from "../schemas/operations.schema";
 import {
 	bucketIdParamSchema,
 	dispatchBucketSchema,
@@ -40,4 +42,22 @@ export const dispatchBucketHandler = factory.defineHandler({
 
 	c.status(201);
 	return apiCreated(bucket, "Morning bucket dispatched");
+});
+
+export const closeBucketHandler = factory.defineHandler({
+	param: bucketIdParamSchema,
+	json: closeBucketSchema,
+})(requireOrg, async (c, { param, json }) => {
+	const orgId = getOrgId(c);
+	const userId = getUserId(c);
+	const { bucket, isDuplicate } = await closeBucket(
+		orgId,
+		userId,
+		param.id,
+		json
+	);
+	const message = isDuplicate
+		? "Bucket already closed"
+		: "Shift closed and stock reconciled";
+	return apiSuccess(bucket, message);
 });

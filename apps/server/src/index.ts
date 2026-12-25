@@ -10,13 +10,17 @@ import { ENV } from "./env.server";
 import { globalErrorHandler, notFoundHandler } from "./error-handler";
 import { factory } from "./lib/factory";
 import { bucketRoutes } from "./routes/bucket.route";
+import { collectionRoutes } from "./routes/collection.route";
 import { customerRoutes } from "./routes/customer.route";
+import { dashboardRoutes } from "./routes/dashboard.route";
 import { employeeRoutes } from "./routes/employee.route";
+import { expenseRoutes } from "./routes/expense.route";
 import { inventoryRoutes } from "./routes/inventory.route";
 import { invoiceRoutes } from "./routes/invoice.route";
 import { productRoutes } from "./routes/product.route";
 import { purchaseRoutes } from "./routes/purchase.route";
 import { saleRoutes } from "./routes/sale.route";
+import { settlementRoutes } from "./routes/settlement.route";
 import { supplierRoutes } from "./routes/supplier.route";
 import { transferRoutes } from "./routes/transfer.route";
 import { warehouseRoutes } from "./routes/warehouse.route";
@@ -68,7 +72,11 @@ const v1Routes = factory
 	.route("/transfers", transferRoutes)
 	.route("/buckets", bucketRoutes)
 	.route("/sales", saleRoutes)
-	.route("/invoices", invoiceRoutes);
+	.route("/invoices", invoiceRoutes)
+	.route("/collections", collectionRoutes)
+	.route("/settlements", settlementRoutes)
+	.route("/expenses", expenseRoutes)
+	.route("/dashboards", dashboardRoutes);
 
 const routes = app.route("/api/v1", v1Routes);
 

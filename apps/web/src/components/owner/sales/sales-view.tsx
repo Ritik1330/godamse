@@ -50,6 +50,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CloseBucketDialog } from "@/components/owner/sales/close-bucket-dialog";
 import { CreateSaleDialog } from "@/components/owner/sales/create-sale-dialog";
 import { DispatchBucketDialog } from "@/components/owner/sales/dispatch-bucket-dialog";
 import { useWarehouseStaff } from "@/hooks/use-employees";
@@ -222,6 +223,8 @@ export default function SalesView() {
 	const [isDispatchOpen, setIsDispatchOpen] = useState(false);
 	const [activeSaleBucket, setActiveSaleBucket] =
 		useState<EmployeeBucketRecord | null>(null);
+	const [activeCloseBucket, setActiveCloseBucket] =
+		useState<EmployeeBucketRecord | null>(null);
 	const [selectedSale, setSelectedSale] = useState<SaleRecord | null>(null);
 
 	const { data: warehousesData } = useWarehouses({ limit: 50 });
@@ -379,15 +382,24 @@ export default function SalesView() {
 													</div>
 												))}
 											</div>
-											<Button
-												className="w-full"
-												onClick={() => setActiveSaleBucket(bucket)}
-												size="sm"
-												type="button"
-											>
-												<ReceiptIcon className="mr-1.5 size-4" />
-												New Sale
-											</Button>
+											<div className="grid grid-cols-2 gap-2">
+												<Button
+													onClick={() => setActiveSaleBucket(bucket)}
+													size="sm"
+													type="button"
+												>
+													<ReceiptIcon className="mr-1.5 size-4" />
+													New Sale
+												</Button>
+												<Button
+													onClick={() => setActiveCloseBucket(bucket)}
+													size="sm"
+													type="button"
+													variant="outline"
+												>
+													Close Shift
+												</Button>
+											</div>
 										</CardContent>
 									</Card>
 								))
@@ -501,6 +513,10 @@ export default function SalesView() {
 				bucket={activeSaleBucket}
 				onClose={() => setActiveSaleBucket(null)}
 				onSaleCreated={(sale) => setSelectedSale(sale)}
+			/>
+			<CloseBucketDialog
+				bucket={activeCloseBucket}
+				onClose={() => setActiveCloseBucket(null)}
 			/>
 			<SaleShareSheet
 				onClose={() => setSelectedSale(null)}

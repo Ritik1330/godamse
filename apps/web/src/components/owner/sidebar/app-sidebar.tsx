@@ -114,7 +114,11 @@ const OWNER_NAV_ITEMS: OwnerNavItem[] = [
 			},
 			{
 				title: "Profit & Reports",
-				url: "/owner/reports",
+				url: "/owner/dashboard",
+			},
+			{
+				title: "Worker View",
+				url: "/employee",
 			},
 		],
 	},
