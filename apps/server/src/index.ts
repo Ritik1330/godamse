@@ -9,11 +9,14 @@ import { cors } from "hono/cors";
 import { ENV } from "./env.server";
 import { globalErrorHandler, notFoundHandler } from "./error-handler";
 import { factory } from "./lib/factory";
+import { bucketRoutes } from "./routes/bucket.route";
 import { customerRoutes } from "./routes/customer.route";
 import { employeeRoutes } from "./routes/employee.route";
 import { inventoryRoutes } from "./routes/inventory.route";
+import { invoiceRoutes } from "./routes/invoice.route";
 import { productRoutes } from "./routes/product.route";
 import { purchaseRoutes } from "./routes/purchase.route";
+import { saleRoutes } from "./routes/sale.route";
 import { supplierRoutes } from "./routes/supplier.route";
 import { transferRoutes } from "./routes/transfer.route";
 import { warehouseRoutes } from "./routes/warehouse.route";
@@ -24,7 +27,7 @@ initLogger({
 });
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
-	exclude: ["/api/auth/**"],
+	exclude: ["/api/auth/**", "/api/v1/invoices/**"],
 	maskEmail: true,
 });
 
@@ -62,7 +65,10 @@ const v1Routes = factory
 	.route("/employees", employeeRoutes)
 	.route("/purchases", purchaseRoutes)
 	.route("/inventory", inventoryRoutes)
-	.route("/transfers", transferRoutes);
+	.route("/transfers", transferRoutes)
+	.route("/buckets", bucketRoutes)
+	.route("/sales", saleRoutes)
+	.route("/invoices", invoiceRoutes);
 
 const routes = app.route("/api/v1", v1Routes);
 
