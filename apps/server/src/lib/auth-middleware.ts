@@ -15,6 +15,15 @@ export const getOrgId = (c: Context<AppEnv>): string => {
 	return orgId;
 };
 
+export const getUserId = (c: Context<AppEnv>): string => {
+	const user = c.get("user");
+	if (!user) {
+		throw new HTTPException(401, { message: "Authentication required" });
+	}
+
+	return user.id;
+};
+
 export const requireAuth = factory.defineMiddleware(async (c, next) => {
 	const session = await auth.api.getSession({
 		headers: c.req.raw.headers,

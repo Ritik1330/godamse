@@ -29,7 +29,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@godamse/ui/components/table";
-import { PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
+import { BoxesIcon, PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -210,6 +210,20 @@ export default function WarehousesView() {
 												</Badge>
 											</TableCell>
 											<TableCell className="space-x-1 text-right">
+												<Link
+													href={
+														`/owner/warehouses/${warehouse._id}/stock` as Route
+													}
+												>
+													<Button
+														size="icon-sm"
+														title="View stock"
+														type="button"
+														variant="ghost"
+													>
+														<BoxesIcon className="size-4" />
+													</Button>
+												</Link>
 												<Link
 													href={
 														`/owner/warehouses/${warehouse._id}/employees` as Route

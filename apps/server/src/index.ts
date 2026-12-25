@@ -11,7 +11,9 @@ import { globalErrorHandler, notFoundHandler } from "./error-handler";
 import { factory } from "./lib/factory";
 import { customerRoutes } from "./routes/customer.route";
 import { employeeRoutes } from "./routes/employee.route";
+import { inventoryRoutes } from "./routes/inventory.route";
 import { productRoutes } from "./routes/product.route";
+import { purchaseRoutes } from "./routes/purchase.route";
 import { supplierRoutes } from "./routes/supplier.route";
 import { warehouseRoutes } from "./routes/warehouse.route";
 import { auth } from "./services";
@@ -56,7 +58,9 @@ const v1Routes = factory
 	.route("/products", productRoutes)
 	.route("/suppliers", supplierRoutes)
 	.route("/customers", customerRoutes)
-	.route("/employees", employeeRoutes);
+	.route("/employees", employeeRoutes)
+	.route("/purchases", purchaseRoutes)
+	.route("/inventory", inventoryRoutes);
 
 const routes = app.route("/api/v1", v1Routes);
 

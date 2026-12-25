@@ -13,6 +13,7 @@
   "dependencies": {
     "@godamse/auth": "*",
     "@godamse/db": "*",
+    "@godamse/utils": "*",
     "@hono/node-server": "^2.1.13",
     "better-auth": "1.7.30",
     "evlog": "^2.40.1",
