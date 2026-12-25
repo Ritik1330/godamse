@@ -87,6 +87,8 @@ export const createCustomerSchema = z.object({
 		.transform((val) => val.toUpperCase())
 		.optional(),
 	address: z.string().trim().optional(),
+	warehouseId: z.string().trim().min(1).optional(),
+	assignedEmployeeId: z.string().trim().min(1).nullable().optional(),
 });
 
 export const updateCustomerSchema = createCustomerSchema.partial().extend({

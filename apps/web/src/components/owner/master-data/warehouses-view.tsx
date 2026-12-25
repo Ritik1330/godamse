@@ -29,9 +29,12 @@ import {
 	TableHeader,
 	TableRow,
 } from "@godamse/ui/components/table";
-import { PencilIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon, UsersIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ToggleActiveButton } from "@/components/owner/toggle-active-button";
 import {
 	useCreateWarehouse,
 	useDeactivateWarehouse,
@@ -54,7 +57,7 @@ const getErrorMessage = (error: unknown): string =>
 
 export default function WarehousesView() {
 	const [search, setSearch] = useState("");
-	const [includeInactive, setIncludeInactive] = useState(false);
+	const [includeInactive, setIncludeInactive] = useState(true);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editing, setEditing] = useState<WarehouseRecord | null>(null);
 	const [form, setForm] = useState(EMPTY_FORM);
@@ -187,7 +190,10 @@ export default function WarehousesView() {
 							<TableBody>
 								{warehouses.length > 0 ? (
 									warehouses.map((warehouse) => (
-										<TableRow key={warehouse._id}>
+										<TableRow
+											className={warehouse.isActive ? undefined : "opacity-60"}
+											key={warehouse._id}
+										>
 											<TableCell className="font-medium">
 												{warehouse.name}
 											</TableCell>
@@ -204,6 +210,20 @@ export default function WarehousesView() {
 												</Badge>
 											</TableCell>
 											<TableCell className="space-x-1 text-right">
+												<Link
+													href={
+														`/owner/warehouses/${warehouse._id}/employees` as Route
+													}
+												>
+													<Button
+														size="icon-sm"
+														title="Manage staff"
+														type="button"
+														variant="ghost"
+													>
+														<UsersIcon className="size-4" />
+													</Button>
+												</Link>
 												<Button
 													onClick={() => openEdit(warehouse)}
 													size="icon-sm"
@@ -212,18 +232,11 @@ export default function WarehousesView() {
 												>
 													<PencilIcon className="size-4" />
 												</Button>
-												<Button
-													onClick={() => handleToggleActive(warehouse)}
-													size="icon-sm"
-													type="button"
-													variant="ghost"
-												>
-													{warehouse.isActive ? (
-														<Trash2Icon className="text-destructive size-4" />
-													) : (
-														<RotateCcwIcon className="size-4" />
-													)}
-												</Button>
+												<ToggleActiveButton
+													entityName="warehouse"
+													isActive={warehouse.isActive}
+													onToggle={() => handleToggleActive(warehouse)}
+												/>
 											</TableCell>
 										</TableRow>
 									))

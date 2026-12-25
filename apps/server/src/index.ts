@@ -10,6 +10,7 @@ import { ENV } from "./env.server";
 import { globalErrorHandler, notFoundHandler } from "./error-handler";
 import { factory } from "./lib/factory";
 import { customerRoutes } from "./routes/customer.route";
+import { employeeRoutes } from "./routes/employee.route";
 import { productRoutes } from "./routes/product.route";
 import { supplierRoutes } from "./routes/supplier.route";
 import { warehouseRoutes } from "./routes/warehouse.route";
@@ -54,7 +55,8 @@ const v1Routes = factory
 	.route("/warehouses", warehouseRoutes)
 	.route("/products", productRoutes)
 	.route("/suppliers", supplierRoutes)
-	.route("/customers", customerRoutes);
+	.route("/customers", customerRoutes)
+	.route("/employees", employeeRoutes);
 
 const routes = app.route("/api/v1", v1Routes);
 

@@ -29,10 +29,12 @@ export type CustomerBalanceRecord = {
 
 export type CreateCustomerPayload = {
 	address?: string;
+	assignedEmployeeId?: string | null;
 	gstin?: string;
 	name: string;
 	phone?: string;
 	shopName: string;
+	warehouseId?: string;
 };
 
 export type UpdateCustomerPayload = Partial<CreateCustomerPayload> & {

@@ -39,7 +39,8 @@ export const createCustomerHandler = factory.defineHandler({
 	json: createCustomerSchema,
 })(requireOrg, async (c, { json }) => {
 	const orgId = getOrgId(c);
-	const customer = await createCustomer(orgId, json);
+	const user = c.get("user");
+	const customer = await createCustomer(orgId, json, user?.id);
 	c.status(201);
 	return apiCreated(customer, "Customer created");
 });

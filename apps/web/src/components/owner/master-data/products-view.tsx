@@ -34,9 +34,10 @@ import {
 	formatPaiseToINR,
 	rupeesToPaise,
 } from "@godamse/utils";
-import { PencilIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ToggleActiveButton } from "@/components/owner/toggle-active-button";
 import {
 	useCreateProduct,
 	useDeactivateProduct,
@@ -83,7 +84,7 @@ const parseOptionalPaise = (value: string): number | undefined => {
 
 export default function ProductsView() {
 	const [search, setSearch] = useState("");
-	const [includeInactive, setIncludeInactive] = useState(false);
+	const [includeInactive, setIncludeInactive] = useState(true);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editing, setEditing] = useState<ProductRecord | null>(null);
 	const [form, setForm] = useState(EMPTY_FORM);
@@ -234,7 +235,10 @@ export default function ProductsView() {
 							<TableBody>
 								{products.length > 0 ? (
 									products.map((product) => (
-										<TableRow key={product._id}>
+										<TableRow
+											className={product.isActive ? undefined : "opacity-60"}
+											key={product._id}
+										>
 											<TableCell className="font-medium">
 												{product.name}
 											</TableCell>
@@ -274,18 +278,11 @@ export default function ProductsView() {
 												>
 													<PencilIcon className="size-4" />
 												</Button>
-												<Button
-													onClick={() => handleToggleActive(product)}
-													size="icon-sm"
-													type="button"
-													variant="ghost"
-												>
-													{product.isActive ? (
-														<Trash2Icon className="text-destructive size-4" />
-													) : (
-														<RotateCcwIcon className="size-4" />
-													)}
-												</Button>
+												<ToggleActiveButton
+													entityName="product"
+													isActive={product.isActive}
+													onToggle={() => handleToggleActive(product)}
+												/>
 											</TableCell>
 										</TableRow>
 									))

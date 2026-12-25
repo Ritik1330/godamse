@@ -29,9 +29,10 @@ import {
 	TableHeader,
 	TableRow,
 } from "@godamse/ui/components/table";
-import { PencilIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ToggleActiveButton } from "@/components/owner/toggle-active-button";
 import {
 	useCreateSupplier,
 	useDeactivateSupplier,
@@ -53,7 +54,7 @@ const getErrorMessage = (error: unknown): string =>
 
 export default function SuppliersView() {
 	const [search, setSearch] = useState("");
-	const [includeInactive, setIncludeInactive] = useState(false);
+	const [includeInactive, setIncludeInactive] = useState(true);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editing, setEditing] = useState<SupplierRecord | null>(null);
 	const [form, setForm] = useState(EMPTY_FORM);
@@ -184,7 +185,10 @@ export default function SuppliersView() {
 							<TableBody>
 								{suppliers.length > 0 ? (
 									suppliers.map((supplier) => (
-										<TableRow key={supplier._id}>
+										<TableRow
+											className={supplier.isActive ? undefined : "opacity-60"}
+											key={supplier._id}
+										>
 											<TableCell className="font-medium">
 												{supplier.name}
 											</TableCell>
@@ -207,18 +211,11 @@ export default function SuppliersView() {
 												>
 													<PencilIcon className="size-4" />
 												</Button>
-												<Button
-													onClick={() => handleToggleActive(supplier)}
-													size="icon-sm"
-													type="button"
-													variant="ghost"
-												>
-													{supplier.isActive ? (
-														<Trash2Icon className="text-destructive size-4" />
-													) : (
-														<RotateCcwIcon className="size-4" />
-													)}
-												</Button>
+												<ToggleActiveButton
+													entityName="supplier"
+													isActive={supplier.isActive}
+													onToggle={() => handleToggleActive(supplier)}
+												/>
 											</TableCell>
 										</TableRow>
 									))

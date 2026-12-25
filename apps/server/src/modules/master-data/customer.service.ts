@@ -1,5 +1,6 @@
 import { Customer } from "@godamse/db/models/customer.model";
 import { CustomerBalance } from "@godamse/db/models/customer-balance.model";
+import { Employee } from "@godamse/db/models/employee.model";
 import { Warehouse } from "@godamse/db/models/warehouse.model";
 import { HTTPException } from "hono/http-exception";
 import { escapeRegex } from "../../lib/regex";
@@ -52,8 +53,44 @@ export const getCustomerById = async (orgId: string, id: string) => {
 
 export const createCustomer = async (
 	orgId: string,
-	input: CreateCustomerInput
-) => await Customer.create({ ...input, orgId });
+	input: CreateCustomerInput,
+	actorUserId?: string
+) => {
+	const { warehouseId, assignedEmployeeId, ...customerData } = input;
+	const customer = await Customer.create({ ...customerData, orgId });
+
+	if (warehouseId) {
+		const warehouse = await Warehouse.findOne({
+			_id: warehouseId,
+			orgId,
+		}).lean();
+
+		if (!warehouse) {
+			throw new HTTPException(404, { message: "Warehouse not found" });
+		}
+
+		let resolvedEmployeeId: string | null = assignedEmployeeId ?? null;
+		if (!resolvedEmployeeId && actorUserId) {
+			const linkedEmployee = await Employee.findOne({
+				orgId,
+				userId: actorUserId,
+				isActive: true,
+			}).lean();
+			resolvedEmployeeId = linkedEmployee?._id ?? null;
+		}
+
+		await CustomerBalance.findOneAndUpdate(
+			{ orgId, warehouseId, customerId: customer._id },
+			{
+				$set: { assignedEmployeeId: resolvedEmployeeId },
+				$setOnInsert: { balancePaise: 0 },
+			},
+			{ upsert: true, new: true }
+		);
+	}
+
+	return customer;
+};
 
 export const updateCustomer = async (
 	orgId: string,

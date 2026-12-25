@@ -43,16 +43,19 @@ import {
 	TabsTrigger,
 } from "@godamse/ui/components/tabs";
 import { formatPaiseToINR } from "@godamse/utils";
-import { PencilIcon, PlusIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ToggleActiveButton } from "@/components/owner/toggle-active-button";
 import {
+	useAssignCustomerEmployee,
 	useCreateCustomer,
 	useCustomerBalances,
 	useCustomers,
 	useDeactivateCustomer,
 	useUpdateCustomer,
 } from "@/hooks/use-customers";
+import { useWarehouseStaff } from "@/hooks/use-employees";
 import { useWarehouses } from "@/hooks/use-warehouses";
 import { ApiClientError } from "@/lib/api";
 import type { CustomerRecord } from "@/services/customer.service";
@@ -70,7 +73,7 @@ const getErrorMessage = (error: unknown): string =>
 
 export default function CustomersView() {
 	const [search, setSearch] = useState("");
-	const [includeInactive, setIncludeInactive] = useState(false);
+	const [includeInactive, setIncludeInactive] = useState(true);
 	const [selectedWarehouseId, setSelectedWarehouseId] = useState("");
 	const [onlyDue, setOnlyDue] = useState(false);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -84,7 +87,16 @@ export default function CustomersView() {
 	});
 	const { data: warehousesData } = useWarehouses({ limit: 50 });
 	const warehouses = warehousesData?.data ?? [];
+	const warehouseMap = new Map(
+		warehouses.map((warehouse) => [
+			warehouse._id,
+			`${warehouse.name} (${warehouse.code})`,
+		])
+	);
 	const activeWarehouseId = selectedWarehouseId || warehouses[0]?._id || "";
+	const activeWarehouseLabel = activeWarehouseId
+		? (warehouseMap.get(activeWarehouseId) ?? null)
+		: null;
 
 	const { data: balancesData, isPending: isBalancesPending } =
 		useCustomerBalances(
@@ -95,6 +107,19 @@ export default function CustomersView() {
 			},
 			Boolean(activeWarehouseId)
 		);
+	const { data: staffData } = useWarehouseStaff(
+		activeWarehouseId,
+		"active",
+		Boolean(activeWarehouseId)
+	);
+	const activeStaff = staffData?.data ?? [];
+	const staffMap = new Map(
+		activeStaff.map((staff) => [
+			staff.employeeId,
+			staff.employee?.name ?? staff.employeeId,
+		])
+	);
+	const assignMutation = useAssignCustomerEmployee();
 
 	const createMutation = useCreateCustomer();
 	const updateMutation = useUpdateCustomer();
@@ -179,7 +204,44 @@ export default function CustomersView() {
 							<TableCell className="font-medium">
 								{entry.customer?.shopName ?? entry.customerId}
 							</TableCell>
-							<TableCell>{entry.assignedEmployeeId ?? "Unassigned"}</TableCell>
+							<TableCell>
+								<Select
+									onValueChange={async (value) => {
+										try {
+											await assignMutation.mutateAsync({
+												customerId: entry.customerId,
+												warehouseId: activeWarehouseId,
+												assignedEmployeeId:
+													value === "__unassigned__" ? null : value,
+											});
+											toast.success("Route employee updated");
+										} catch (error) {
+											toast.error(getErrorMessage(error));
+										}
+									}}
+									value={entry.assignedEmployeeId ?? "__unassigned__"}
+								>
+									<SelectTrigger className="w-48">
+										<SelectValue placeholder="Unassigned">
+											{entry.assignedEmployeeId
+												? (staffMap.get(entry.assignedEmployeeId) ??
+													"Unassigned")
+												: "Unassigned"}
+										</SelectValue>
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="__unassigned__">Unassigned</SelectItem>
+										{activeStaff.map((staff) => (
+											<SelectItem
+												key={staff.employeeId}
+												value={staff.employeeId}
+											>
+												{staff.employee?.name ?? staff.employeeId}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</TableCell>
 							<TableCell className="text-right font-medium">
 								{formatPaiseToINR(entry.balancePaise)}
 							</TableCell>
@@ -272,7 +334,12 @@ export default function CustomersView() {
 									<TableBody>
 										{customers.length > 0 ? (
 											customers.map((customer) => (
-												<TableRow key={customer._id}>
+												<TableRow
+													className={
+														customer.isActive ? undefined : "opacity-60"
+													}
+													key={customer._id}
+												>
 													<TableCell className="font-medium">
 														{customer.shopName}
 													</TableCell>
@@ -297,18 +364,11 @@ export default function CustomersView() {
 														>
 															<PencilIcon className="size-4" />
 														</Button>
-														<Button
-															onClick={() => handleToggleActive(customer)}
-															size="icon-sm"
-															type="button"
-															variant="ghost"
-														>
-															{customer.isActive ? (
-																<Trash2Icon className="text-destructive size-4" />
-															) : (
-																<RotateCcwIcon className="size-4" />
-															)}
-														</Button>
+														<ToggleActiveButton
+															entityName="customer"
+															isActive={customer.isActive}
+															onToggle={() => handleToggleActive(customer)}
+														/>
 													</TableCell>
 												</TableRow>
 											))
@@ -348,7 +408,9 @@ export default function CustomersView() {
 									value={activeWarehouseId}
 								>
 									<SelectTrigger className="w-56">
-										<SelectValue placeholder="Select warehouse" />
+										<SelectValue placeholder="Select warehouse">
+											{activeWarehouseLabel}
+										</SelectValue>
 									</SelectTrigger>
 									<SelectContent>
 										{warehouses.map((warehouse) => (

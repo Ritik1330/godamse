@@ -57,4 +57,5 @@ export async function createDb(env: DatabaseConfig) {
 	return instance.connection.getClient().db(env.DATABASE_NAME);
 }
 
+export { type ClientSession, default as mongoose } from "mongoose";
 export type Database = Awaited<ReturnType<typeof createDb>>;

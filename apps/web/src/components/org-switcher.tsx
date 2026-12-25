@@ -45,6 +45,11 @@ const createOrgSchema = z.object({
 		.regex(/^[a-z0-9-]+$/u, "Only lowercase letters, numbers, and hyphens"),
 });
 
+const INVITE_ROLE_LABELS: Record<"admin" | "member", string> = {
+	member: "Member",
+	admin: "Admin",
+};
+
 const inviteSchema = z.object({
 	email: z.email("Enter a valid email address"),
 	role: z.enum(["admin", "member"]),
@@ -330,7 +335,9 @@ export default function OrgSwitcher({
 									value={inviteRole}
 								>
 									<SelectTrigger className="w-32" id="invite-role">
-										<SelectValue placeholder="Select role" />
+										<SelectValue placeholder="Select role">
+											{INVITE_ROLE_LABELS[inviteRole]}
+										</SelectValue>
 									</SelectTrigger>
 									<SelectContent>
 										<SelectItem value="member">Member</SelectItem>
