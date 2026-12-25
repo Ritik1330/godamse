@@ -1,6 +1,5 @@
-import type { Route } from "next";
-import { redirect } from "next/navigation";
+import { RoleRouter } from "@/components/auth/role-router";
 
 export default function DashboardRedirectPage() {
-	redirect("/owner/dashboard" as Route);
+	return <RoleRouter />;
 }

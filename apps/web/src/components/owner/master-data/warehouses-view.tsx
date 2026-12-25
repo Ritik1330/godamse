@@ -197,7 +197,7 @@ export default function WarehousesView() {
 											<TableCell className="font-medium">
 												<Link
 													className="hover:underline"
-													href={`/owner/warehouses/${warehouse._id}` as Route}
+													href={`/warehouse/${warehouse._id}` as Route}
 												>
 													{warehouse.name}
 												</Link>
@@ -216,9 +216,7 @@ export default function WarehousesView() {
 											</TableCell>
 											<TableCell className="space-x-1 text-right">
 												<Link
-													href={
-														`/owner/warehouses/${warehouse._id}/stock` as Route
-													}
+													href={`/warehouse/${warehouse._id}/stock` as Route}
 												>
 													<Button
 														size="icon-sm"
@@ -231,7 +229,7 @@ export default function WarehousesView() {
 												</Link>
 												<Link
 													href={
-														`/owner/warehouses/${warehouse._id}/employees` as Route
+														`/warehouse/${warehouse._id}/employees` as Route
 													}
 												>
 													<Button

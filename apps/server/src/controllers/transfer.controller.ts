@@ -1,4 +1,9 @@
-import { getOrgId, getUserId, requireOrg } from "../lib/auth-middleware";
+import {
+	getOrgId,
+	getUserId,
+	requireOrg,
+	requireOrgAdmin,
+} from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiCreated, apiPaginated, apiSuccess } from "../lib/response";
 import {
@@ -49,7 +54,7 @@ export const getTransferHandler = factory.defineHandler({
 
 export const createTransferHandler = factory.defineHandler({
 	json: createTransferSchema,
-})(requireOrg, async (c, { json }) => {
+})(requireOrgAdmin, async (c, { json }) => {
 	const orgId = getOrgId(c);
 	const userId = getUserId(c);
 	const { transfer, isDuplicate } = await createWarehouseTransfer(
@@ -68,7 +73,7 @@ export const createTransferHandler = factory.defineHandler({
 export const recordTransferPaymentHandler = factory.defineHandler({
 	param: transferIdParamSchema,
 	json: recordTransferPaymentSchema,
-})(requireOrg, async (c, { param, json }) => {
+})(requireOrgAdmin, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
 	const userId = getUserId(c);
 	const { transfer, isDuplicate } = await recordTransferPayment(

@@ -1,4 +1,4 @@
-import { getOrgId, requireOrg } from "../lib/auth-middleware";
+import { getOrgId, requireOrg, requireOrgAdmin } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiCreated, apiPaginated, apiSuccess } from "../lib/response";
 import {
@@ -42,7 +42,7 @@ export const getEmployeeHandler = factory.defineHandler({
 
 export const createEmployeeHandler = factory.defineHandler({
 	json: createEmployeeSchema,
-})(requireOrg, async (c, { json }) => {
+})(requireOrgAdmin, async (c, { json }) => {
 	const orgId = getOrgId(c);
 	const employee = await createEmployee(orgId, json);
 	c.status(201);
@@ -52,7 +52,7 @@ export const createEmployeeHandler = factory.defineHandler({
 export const updateEmployeeHandler = factory.defineHandler({
 	param: employeeIdParamSchema,
 	json: updateEmployeeSchema,
-})(requireOrg, async (c, { param, json }) => {
+})(requireOrgAdmin, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
 	const employee = await updateEmployee(orgId, param.id, json);
 	return apiSuccess(employee, "Employee updated");
@@ -60,7 +60,7 @@ export const updateEmployeeHandler = factory.defineHandler({
 
 export const deleteEmployeeHandler = factory.defineHandler({
 	param: employeeIdParamSchema,
-})(requireOrg, async (c, { param }) => {
+})(requireOrgAdmin, async (c, { param }) => {
 	const orgId = getOrgId(c);
 	const employee = await deactivateEmployee(orgId, param.id);
 	return apiSuccess(employee, "Employee deactivated");
@@ -69,7 +69,7 @@ export const deleteEmployeeHandler = factory.defineHandler({
 export const assignEmployeeWarehouseHandler = factory.defineHandler({
 	param: employeeIdParamSchema,
 	json: assignEmployeeWarehouseSchema,
-})(requireOrg, async (c, { param, json }) => {
+})(requireOrgAdmin, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
 	const mapping = await assignEmployeeToWarehouse(orgId, param.id, json);
 	return apiSuccess(mapping, "Employee assigned to warehouse");
@@ -78,7 +78,7 @@ export const assignEmployeeWarehouseHandler = factory.defineHandler({
 export const transferEmployeeHandler = factory.defineHandler({
 	param: employeeIdParamSchema,
 	json: transferEmployeeSchema,
-})(requireOrg, async (c, { param, json }) => {
+})(requireOrgAdmin, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
 	const mapping = await transferEmployeeWarehouse(orgId, param.id, json);
 	return apiSuccess(mapping, "Employee transferred");

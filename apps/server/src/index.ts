@@ -9,6 +9,7 @@ import { cors } from "hono/cors";
 import { ENV } from "./env.server";
 import { globalErrorHandler, notFoundHandler } from "./error-handler";
 import { factory } from "./lib/factory";
+import { accessRoutes } from "./routes/access.route";
 import { bucketRoutes } from "./routes/bucket.route";
 import { collectionRoutes } from "./routes/collection.route";
 import { customerRoutes } from "./routes/customer.route";
@@ -62,6 +63,7 @@ app.on(["POST", "GET"], "/api/auth/*", async (c) => auth.handler(c.req.raw));
 
 const v1Routes = factory
 	.createApp()
+	.route("/access", accessRoutes)
 	.route("/warehouses", warehouseRoutes)
 	.route("/products", productRoutes)
 	.route("/suppliers", supplierRoutes)

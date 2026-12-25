@@ -1,6 +1,7 @@
-import { getOrgId, requireOrg } from "../lib/auth-middleware";
+import { getOrgId, getUserId, requireOrg } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiPaginated, apiSuccess } from "../lib/response";
+import { assertWarehouseAccess } from "../modules/access/access.service";
 import { previewFifoAllocations } from "../modules/inventory/fifo.helper";
 import {
 	getWarehouseStockSummary,
@@ -20,6 +21,8 @@ export const getWarehouseStockHandler = factory.defineHandler({
 	query: listWarehouseStockQuerySchema,
 })(requireOrg, async (c, { param, query }) => {
 	const orgId = getOrgId(c);
+	const userId = getUserId(c);
+	await assertWarehouseAccess(orgId, userId, param.warehouseId);
 	const result = await getWarehouseStockSummary(
 		orgId,
 		param.warehouseId,

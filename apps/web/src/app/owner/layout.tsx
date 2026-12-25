@@ -13,6 +13,7 @@ import {
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { AccessGuard } from "@/components/auth/access-guard";
 import { AppSidebar } from "@/components/owner/sidebar/app-sidebar";
 import { authClient } from "@/lib/auth-client";
 
@@ -58,7 +59,9 @@ export default async function OwnerLayout({ children }: OwnerLayoutProps) {
 						</BreadcrumbList>
 					</Breadcrumb>
 				</header>
-				<div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
+				<div className="flex flex-1 flex-col gap-4 p-4">
+					<AccessGuard allow="owner">{children}</AccessGuard>
+				</div>
 			</SidebarInset>
 		</SidebarProvider>
 	);

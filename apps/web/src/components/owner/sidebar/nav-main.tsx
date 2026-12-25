@@ -33,14 +33,15 @@ export type OwnerNavItem = {
 
 type NavMainProps = {
 	items: OwnerNavItem[];
+	label?: string;
 };
 
-export function NavMain({ items }: NavMainProps) {
+export function NavMain({ items, label = "Owner Workspace" }: NavMainProps) {
 	const pathname = usePathname();
 
 	return (
 		<SidebarGroup>
-			<SidebarGroupLabel>Owner Workspace</SidebarGroupLabel>
+			<SidebarGroupLabel>{label}</SidebarGroupLabel>
 			<SidebarMenu>
 				{items.map((item) => {
 					const hasChildren = item.items && item.items.length > 0;

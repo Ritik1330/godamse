@@ -60,12 +60,12 @@ export default function WarehouseDashboardView({
 					</div>
 				</div>
 				<div className="flex flex-wrap gap-2">
-					<Link href={`/owner/warehouses/${warehouseId}/stock` as Route}>
+					<Link href={`/warehouse/${warehouseId}/stock` as Route}>
 						<Button size="sm" type="button" variant="outline">
 							Stock &amp; FIFO
 						</Button>
 					</Link>
-					<Link href={`/owner/warehouses/${warehouseId}/employees` as Route}>
+					<Link href={`/warehouse/${warehouseId}/employees` as Route}>
 						<Button size="sm" type="button" variant="outline">
 							Staff (Active/Past)
 						</Button>

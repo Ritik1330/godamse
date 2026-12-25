@@ -1,6 +1,12 @@
-import { getOrgId, getUserId, requireOrg } from "../lib/auth-middleware";
+import {
+	getOrgId,
+	getUserId,
+	requireOrg,
+	requireOrgAdmin,
+} from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiSuccess } from "../lib/response";
+import { assertWarehouseAccess } from "../modules/access/access.service";
 import {
 	getEmployeeDashboard,
 	getOrgDashboard,
@@ -14,7 +20,7 @@ import {
 
 export const getOrgDashboardHandler = factory.defineHandler({
 	query: dashboardRangeQuerySchema,
-})(requireOrg, async (c, { query }) => {
+})(requireOrgAdmin, async (c, { query }) => {
 	const orgId = getOrgId(c);
 	const data = await getOrgDashboard(orgId, query);
 	return apiSuccess(data, "Organization dashboard fetched");
@@ -25,6 +31,8 @@ export const getWarehouseDashboardHandler = factory.defineHandler({
 	query: dashboardRangeQuerySchema,
 })(requireOrg, async (c, { param, query }) => {
 	const orgId = getOrgId(c);
+	const userId = getUserId(c);
+	await assertWarehouseAccess(orgId, userId, param.warehouseId);
 	const data = await getWarehouseDashboard(orgId, param.warehouseId, query);
 	return apiSuccess(data, "Warehouse dashboard fetched");
 });

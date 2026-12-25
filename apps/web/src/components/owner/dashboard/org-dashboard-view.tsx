@@ -196,9 +196,7 @@ export default function OrgDashboardView() {
 											{formatPaiseToINR(wh.marketUdharPaise)}
 										</TableCell>
 										<TableCell className="text-right">
-											<Link
-												href={`/owner/warehouses/${wh.warehouseId}` as Route}
-											>
+											<Link href={`/warehouse/${wh.warehouseId}` as Route}>
 												<Button size="icon-sm" type="button" variant="ghost">
 													<ArrowRightIcon className="size-4" />
 												</Button>

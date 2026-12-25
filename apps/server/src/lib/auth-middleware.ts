@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { assertOrgAdmin } from "../modules/access/access.service";
 import { auth } from "../services";
 import type { AppEnv } from "./factory";
 import { factory } from "./factory";
@@ -55,6 +56,31 @@ export const requireOrg = factory.defineMiddleware(async (c, next) => {
 			message: "Select or create an organization first",
 		});
 	}
+
+	c.set("authSession", session);
+	c.set("user", session.user);
+	c.set("orgId", activeOrgId);
+
+	await next();
+});
+
+export const requireOrgAdmin = factory.defineMiddleware(async (c, next) => {
+	const session = await auth.api.getSession({
+		headers: c.req.raw.headers,
+	});
+
+	if (!session?.user) {
+		throw new HTTPException(401, { message: "Authentication required" });
+	}
+
+	const activeOrgId = session.session.activeOrganizationId;
+	if (!activeOrgId) {
+		throw new HTTPException(403, {
+			message: "Select or create an organization first",
+		});
+	}
+
+	await assertOrgAdmin(activeOrgId, session.user.id);
 
 	c.set("authSession", session);
 	c.set("user", session.user);

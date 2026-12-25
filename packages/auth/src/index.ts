@@ -50,6 +50,44 @@ export function createAuth(
 		emailAndPassword: { enabled: true },
 		secret: env.BETTER_AUTH_SECRET,
 		baseURL: env.BETTER_AUTH_URL,
+		databaseHooks: {
+			session: {
+				create: {
+					before: async (session) => {
+						const currentOrgId =
+							"activeOrganizationId" in session &&
+							typeof session.activeOrganizationId === "string"
+								? session.activeOrganizationId
+								: null;
+						if (currentOrgId) {
+							return { data: session };
+						}
+
+						const membership = await database
+							.collection("member")
+							.findOne(
+								{ userId: session.userId },
+								{ sort: { createdAt: 1 }, projection: { organizationId: 1 } }
+							);
+						const orgId =
+							membership && typeof membership.organizationId === "string"
+								? membership.organizationId
+								: null;
+
+						if (!orgId) {
+							return { data: session };
+						}
+
+						return {
+							data: {
+								...session,
+								activeOrganizationId: orgId,
+							},
+						};
+					},
+				},
+			},
+		},
 		advanced: {
 			database: {
 				generateId: () => generateId(),
