@@ -15,6 +15,7 @@ import { inventoryRoutes } from "./routes/inventory.route";
 import { productRoutes } from "./routes/product.route";
 import { purchaseRoutes } from "./routes/purchase.route";
 import { supplierRoutes } from "./routes/supplier.route";
+import { transferRoutes } from "./routes/transfer.route";
 import { warehouseRoutes } from "./routes/warehouse.route";
 import { auth } from "./services";
 
@@ -60,7 +61,8 @@ const v1Routes = factory
 	.route("/customers", customerRoutes)
 	.route("/employees", employeeRoutes)
 	.route("/purchases", purchaseRoutes)
-	.route("/inventory", inventoryRoutes);
+	.route("/inventory", inventoryRoutes)
+	.route("/transfers", transferRoutes);
 
 const routes = app.route("/api/v1", v1Routes);
 

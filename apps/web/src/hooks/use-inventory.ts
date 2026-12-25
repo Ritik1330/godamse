@@ -20,6 +20,11 @@ export const inventoryQueryKeys = {
 		[...inventoryQueryKeys.all, "batches", params] as const,
 	ledgers: (params: ListStockLedgersParams) =>
 		[...inventoryQueryKeys.all, "ledgers", params] as const,
+	fifoPreview: (params: {
+		productId: string;
+		qty: number;
+		warehouseId: string;
+	}) => [...inventoryQueryKeys.all, "fifo-preview", params] as const,
 };
 
 export const usePurchases = (
@@ -80,4 +85,18 @@ export const useStockLedgers = (
 		queryKey: inventoryQueryKeys.ledgers(params),
 		queryFn: ({ signal }) => inventoryService.listLedgers(params, signal),
 		enabled,
+	});
+
+export const useFifoPreview = (
+	params: { productId: string; qty: number; warehouseId: string },
+	enabled = true
+) =>
+	useQuery({
+		queryKey: inventoryQueryKeys.fifoPreview(params),
+		queryFn: ({ signal }) => inventoryService.previewFifo(params, signal),
+		enabled:
+			enabled &&
+			Boolean(params.warehouseId) &&
+			Boolean(params.productId) &&
+			params.qty > 0,
 	});
