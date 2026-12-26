@@ -1,8 +1,9 @@
 import type { ClientSession } from "@godamse/db";
 import { mongoose } from "@godamse/db";
-import { DailyEmployeeStats } from "@godamse/db/models/daily-employee-stats.model";
+import { CustomerLedger } from "@godamse/db/models/customer-ledger.model";
 import { EmployeeBucket } from "@godamse/db/models/employee-bucket.model";
 import { EmployeeSettlement } from "@godamse/db/models/employee-settlement.model";
+import { Sale } from "@godamse/db/models/sale.model";
 import { StockBatch } from "@godamse/db/models/stock-batch.model";
 import { StockLedger } from "@godamse/db/models/stock-ledger.model";
 import { HTTPException } from "hono/http-exception";
@@ -347,6 +348,7 @@ const upsertSettlementAfterClose = async (
 	params: {
 		actorUserId: string;
 		bucketDate: string;
+		bucketId: string;
 		employeeId: string;
 		employeeName: string;
 		orgId: string;
@@ -363,14 +365,49 @@ const upsertSettlementAfterClose = async (
 	},
 	session: ClientSession
 ) => {
-	const stats = await DailyEmployeeStats.findOne({
+	// Aggregate sales directly by bucketId so overnight shifts (dispatch Day 1, sell Day 2) never drop cash/UPI
+	const salesAgg = await Sale.aggregate<{
+		cashPaise: number;
+		workerUpiPaise: number;
+	}>([
+		{
+			$match: {
+				orgId: params.orgId,
+				bucketId: params.bucketId,
+			},
+		},
+		{
+			$group: {
+				_id: null,
+				cashPaise: { $sum: "$cashPaise" },
+				workerUpiPaise: { $sum: "$workerUpiPaise" },
+			},
+		},
+	]).session(session);
+
+	// Include pre-close CASH / WORKER_UPI udhar collections recorded from bucketDate through now
+	const bucketDayStart = new Date(`${params.bucketDate}T00:00:00+05:30`);
+	const handCollections = await CustomerLedger.find({
 		orgId: params.orgId,
 		warehouseId: params.warehouseId,
 		employeeId: params.employeeId,
-		statDate: params.bucketDate,
+		type: "CREDIT_COLLECTION",
+		paymentMode: { $in: ["CASH", "WORKER_UPI"] },
+		createdAt: { $gte: bucketDayStart, $lte: new Date() },
 	})
 		.session(session)
 		.lean();
+
+	let collectedCashPaise = 0;
+	let collectedWorkerUpiPaise = 0;
+	for (const entry of handCollections) {
+		const absAmt = Math.abs(entry.amountPaise);
+		if (entry.paymentMode === "CASH") {
+			collectedCashPaise += absAmt;
+		} else {
+			collectedWorkerUpiPaise += absAmt;
+		}
+	}
 
 	const existingSettlement = await EmployeeSettlement.findOne({
 		orgId: params.orgId,
@@ -381,8 +418,16 @@ const upsertSettlementAfterClose = async (
 		.session(session)
 		.lean();
 
-	const cashDuePaise = stats?.cashPaise ?? 0;
-	const workerUpiDuePaise = stats?.workerUpiPaise ?? 0;
+	const cashDuePaise = salesAgg[0]?.cashPaise ?? 0;
+	const workerUpiDuePaise = salesAgg[0]?.workerUpiPaise ?? 0;
+	const creditCollectedCashPaise = Math.max(
+		existingSettlement?.creditCollectedCashPaise ?? 0,
+		collectedCashPaise
+	);
+	const creditCollectedWorkerUpiPaise = Math.max(
+		existingSettlement?.creditCollectedWorkerUpiPaise ?? 0,
+		collectedWorkerUpiPaise
+	);
 	const shortageRecoveryPaise =
 		(existingSettlement?.shortageRecoveryPaise ?? 0) +
 		params.totals.totalRecoveryPaise;
@@ -393,9 +438,8 @@ const upsertSettlementAfterClose = async (
 	const expectedAmountPaise = computeExpectedSettlementPaise({
 		cashDuePaise,
 		workerUpiDuePaise,
-		creditCollectedCashPaise: existingSettlement?.creditCollectedCashPaise ?? 0,
-		creditCollectedWorkerUpiPaise:
-			existingSettlement?.creditCollectedWorkerUpiPaise ?? 0,
+		creditCollectedCashPaise,
+		creditCollectedWorkerUpiPaise,
 		shortageRecoveryPaise,
 	});
 	const totalSubmitted =
@@ -419,6 +463,8 @@ const upsertSettlementAfterClose = async (
 				qtyShort: params.totals.totalShort,
 				cashDuePaise,
 				workerUpiDuePaise,
+				creditCollectedCashPaise,
+				creditCollectedWorkerUpiPaise,
 				shortageRecoveryPaise,
 				companyLossPaise,
 				expectedAmountPaise,
@@ -428,8 +474,6 @@ const upsertSettlementAfterClose = async (
 			$setOnInsert: {
 				cashSubmittedPaise: 0,
 				workerUpiSubmittedPaise: 0,
-				creditCollectedCashPaise: 0,
-				creditCollectedWorkerUpiPaise: 0,
 				createdBy: params.actorUserId,
 			},
 		},
@@ -503,6 +547,7 @@ const runCloseBucketTx = async (
 			employeeId: bucket.employeeId,
 			employeeName: bucket.employeeName,
 			bucketDate: bucket.bucketDate,
+			bucketId: bucket._id,
 			totals,
 		},
 		session

@@ -91,10 +91,11 @@ export type AppType = typeof routes;
 export default app;
 
 if (!process.env.VERCEL) {
+	const port = Number(ENV.PORT ?? 3000);
 	serve(
 		{
 			fetch: app.fetch,
-			port: 3000,
+			port,
 		},
 		(info) => {
 			console.log(`Server is running on http://localhost:${info.port}`);

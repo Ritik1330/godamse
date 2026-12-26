@@ -22,10 +22,14 @@ import { formatPaiseToINR } from "@godamse/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useState } from "react";
+import type { DateRangeValue } from "@/components/common/date-range-bar";
+import { DateRangeBar } from "@/components/common/date-range-bar";
 import { useOrgDashboard } from "@/hooks/use-operations";
 
 export default function OrgDashboardView() {
-	const { data, isPending } = useOrgDashboard();
+	const [range, setRange] = useState<DateRangeValue>({});
+	const { data, isPending } = useOrgDashboard(range);
 	const dashboard = data?.data;
 
 	if (isPending || !dashboard) {
@@ -62,6 +66,8 @@ export default function OrgDashboardView() {
 					</Link>
 				</div>
 			</div>
+
+			<DateRangeBar onChange={setRange} value={range} />
 
 			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				<Card>

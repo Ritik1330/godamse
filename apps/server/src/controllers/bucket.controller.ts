@@ -1,6 +1,7 @@
 import { getOrgId, getUserId, requireOrg } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiCreated, apiPaginated, apiSuccess } from "../lib/response";
+import { assertWarehouseAccess } from "../modules/access/access.service";
 import {
 	dispatchBucket,
 	getBucketById,
@@ -35,6 +36,7 @@ export const dispatchBucketHandler = factory.defineHandler({
 })(requireOrg, async (c, { json }) => {
 	const orgId = getOrgId(c);
 	const userId = getUserId(c);
+	await assertWarehouseAccess(orgId, userId, json.warehouseId);
 	const { bucket, isDuplicate } = await dispatchBucket(orgId, userId, json);
 	if (isDuplicate) {
 		return apiSuccess(bucket, "Bucket already dispatched");
@@ -50,6 +52,8 @@ export const closeBucketHandler = factory.defineHandler({
 })(requireOrg, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
 	const userId = getUserId(c);
+	const existing = await getBucketById(orgId, param.id);
+	await assertWarehouseAccess(orgId, userId, existing.warehouseId);
 	const { bucket, isDuplicate } = await closeBucket(
 		orgId,
 		userId,

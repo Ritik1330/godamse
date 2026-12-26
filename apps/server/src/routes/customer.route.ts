@@ -3,6 +3,7 @@ import {
 	createCustomerHandler,
 	deleteCustomerHandler,
 	getCustomerHandler,
+	getCustomerLedgerHandler,
 	listCustomerBalancesHandler,
 	listCustomersHandler,
 	updateCustomerHandler,
@@ -13,6 +14,7 @@ export const customerRoutes = factory
 	.createApp()
 	.get("/balances", listCustomerBalancesHandler)
 	.get("/", listCustomersHandler)
+	.get("/:id/ledger", getCustomerLedgerHandler)
 	.get("/:id", getCustomerHandler)
 	.post("/", createCustomerHandler)
 	.patch("/:id/assign-employee", assignCustomerEmployeeHandler)

@@ -1,4 +1,4 @@
-import { getOrgId, requireOrg } from "../lib/auth-middleware";
+import { getOrgId, requireOrg, requireOrgAdmin } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiCreated, apiPaginated, apiSuccess } from "../lib/response";
 import {
@@ -33,7 +33,7 @@ export const getSupplierHandler = factory.defineHandler({
 
 export const createSupplierHandler = factory.defineHandler({
 	json: createSupplierSchema,
-})(requireOrg, async (c, { json }) => {
+})(requireOrgAdmin, async (c, { json }) => {
 	const orgId = getOrgId(c);
 	const supplier = await createSupplier(orgId, json);
 	c.status(201);
@@ -43,7 +43,7 @@ export const createSupplierHandler = factory.defineHandler({
 export const updateSupplierHandler = factory.defineHandler({
 	param: idParamSchema,
 	json: updateSupplierSchema,
-})(requireOrg, async (c, { param, json }) => {
+})(requireOrgAdmin, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
 	const supplier = await updateSupplier(orgId, param.id, json);
 	return apiSuccess(supplier, "Supplier updated");
@@ -51,7 +51,7 @@ export const updateSupplierHandler = factory.defineHandler({
 
 export const deleteSupplierHandler = factory.defineHandler({
 	param: idParamSchema,
-})(requireOrg, async (c, { param }) => {
+})(requireOrgAdmin, async (c, { param }) => {
 	const orgId = getOrgId(c);
 	const supplier = await deactivateSupplier(orgId, param.id);
 	return apiSuccess(supplier, "Supplier deactivated");

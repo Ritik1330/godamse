@@ -53,8 +53,8 @@ export type SaleSharePayload = {
 export type SaleItemRecord = {
 	cgstPaise: number;
 	cgstPercent: number;
-	cogsPaise: number;
-	grossProfitPaise: number;
+	cogsPaise?: number;
+	grossProfitPaise?: number;
 	lineTotalPaise: number;
 	packUnit: string;
 	productId: string;
@@ -82,7 +82,7 @@ export type SaleRecord = {
 	bucketId: string;
 	cashPaise: number;
 	cgstPaise: number;
-	cogsPaise: number;
+	cogsPaise?: number;
 	creditPaise: number;
 	customerId?: string | null;
 	customerName?: string | null;
@@ -90,7 +90,7 @@ export type SaleRecord = {
 	customerShopName?: string | null;
 	employeeId: string;
 	employeeName: string;
-	grossProfitPaise: number;
+	grossProfitPaise?: number;
 	items: SaleItemRecord[];
 	note?: string | null;
 	orgId: string;

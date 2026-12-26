@@ -40,15 +40,27 @@ import {
 	formatPaiseToINR,
 	rupeesToPaise,
 } from "@godamse/utils";
-import { IndianRupeeIcon, MessageCircleIcon } from "lucide-react";
+import {
+	ExternalLinkIcon,
+	IndianRupeeIcon,
+	MessageCircleIcon,
+	ReceiptIcon,
+} from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { CreateSaleDialog } from "@/components/owner/sales/create-sale-dialog";
 import {
 	useCreateCollection,
 	useEmployeeDashboard,
 } from "@/hooks/use-operations";
+import { useBuckets } from "@/hooks/use-sales";
 import { ApiClientError } from "@/lib/api";
 import type { CollectionPaymentMode } from "@/services/operations.service";
+import type {
+	EmployeeBucketRecord,
+	SaleRecord,
+} from "@/services/sales.service";
 
 const MODE_LABELS: Record<CollectionPaymentMode, string> = {
 	CASH: "Cash (Add to my due)",
@@ -67,17 +79,122 @@ type EmployeeDashboardViewProps = {
 	section?: "overview" | "udhar" | "bills";
 };
 
+type RecentBillRow = {
+	_id: string;
+	billNo: string;
+	billToken: string;
+	customerShopName: string;
+	saleDate: string;
+	share: { whatsappUrl: string };
+	totalAmountPaise: number;
+};
+
+function RecentBillsCard({ bills }: { bills: RecentBillRow[] }) {
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle className="text-base">Recent Bills</CardTitle>
+			</CardHeader>
+			<CardContent>
+				<Table>
+					<TableHeader>
+						<TableRow>
+							<TableHead>Bill</TableHead>
+							<TableHead>Shop</TableHead>
+							<TableHead className="text-right">Total</TableHead>
+							<TableHead className="text-right">Actions</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{bills.length > 0 ? (
+							bills.map((bill) => (
+								<TableRow key={bill._id}>
+									<TableCell className="font-medium">
+										{bill.billNo}{" "}
+										<Badge className="ml-1" variant="outline">
+											{bill.saleDate}
+										</Badge>
+									</TableCell>
+									<TableCell>{bill.customerShopName}</TableCell>
+									<TableCell className="text-right">
+										{formatPaiseToINR(bill.totalAmountPaise)}
+									</TableCell>
+									<TableCell className="space-x-1 text-right">
+										<Link
+											href={`/i/${bill.billToken}`}
+											rel="noopener noreferrer"
+											target="_blank"
+										>
+											<Button
+												size="icon-sm"
+												title="Printable invoice"
+												type="button"
+												variant="ghost"
+											>
+												<ExternalLinkIcon className="size-4" />
+											</Button>
+										</Link>
+										<a
+											href={bill.share.whatsappUrl}
+											rel="noopener noreferrer"
+											target="_blank"
+										>
+											<Button
+												size="icon-sm"
+												title="Share on WhatsApp"
+												type="button"
+												variant="ghost"
+											>
+												<MessageCircleIcon className="size-4" />
+											</Button>
+										</a>
+									</TableCell>
+								</TableRow>
+							))
+						) : (
+							<TableRow>
+								<TableCell
+									className="text-muted-foreground py-6 text-center"
+									colSpan={4}
+								>
+									No bills yet.
+								</TableCell>
+							</TableRow>
+						)}
+					</TableBody>
+				</Table>
+			</CardContent>
+		</Card>
+	);
+}
+
 export default function EmployeeDashboardView({
 	section = "overview",
 }: EmployeeDashboardViewProps) {
 	const { data, isError, isPending, error } = useEmployeeDashboard();
 	const collectMutation = useCreateCollection();
 	const [collectTarget, setCollectTarget] = useState<UdharEntry | null>(null);
+	const [saleBucket, setSaleBucket] = useState<EmployeeBucketRecord | null>(
+		null
+	);
 	const [amountRupees, setAmountRupees] = useState("");
 	const [mode, setMode] = useState<CollectionPaymentMode>("CASH");
 	const [note, setNote] = useState("");
 
 	const dashboard = data?.data;
+	const { data: openBucketListData } = useBuckets(
+		{
+			employeeId: dashboard?.employee._id,
+			status: "OPEN",
+			limit: 1,
+		},
+		Boolean(dashboard?.employee._id)
+	);
+	const fullOpenBucket = openBucketListData?.data[0] ?? null;
+
+	const handleSaleCreated = (sale: SaleRecord) => {
+		toast.success(`Bill ${sale.billNo} created — share on WhatsApp below`);
+	};
 
 	const handleCollect = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -188,8 +305,18 @@ export default function EmployeeDashboardView({
 					</div>
 
 					<Card>
-						<CardHeader>
+						<CardHeader className="flex flex-row items-center justify-between gap-2">
 							<CardTitle className="text-base">Active Bucket Stock</CardTitle>
+							{fullOpenBucket ? (
+								<Button
+									onClick={() => setSaleBucket(fullOpenBucket)}
+									size="sm"
+									type="button"
+								>
+									<ReceiptIcon className="mr-1.5 size-4" />
+									New Sale
+								</Button>
+							) : null}
 						</CardHeader>
 						<CardContent>
 							{dashboard.openBucket ? (
@@ -278,63 +405,7 @@ export default function EmployeeDashboardView({
 				</Card>
 			) : null}
 
-			{showBills ? (
-				<Card>
-					<CardHeader>
-						<CardTitle className="text-base">Recent Bills</CardTitle>
-					</CardHeader>
-					<CardContent>
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>Bill</TableHead>
-									<TableHead>Shop</TableHead>
-									<TableHead className="text-right">Total</TableHead>
-									<TableHead className="text-right">WhatsApp</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{dashboard.recentBills.length > 0 ? (
-									dashboard.recentBills.map((bill) => (
-										<TableRow key={bill._id}>
-											<TableCell className="font-medium">
-												{bill.billNo}{" "}
-												<Badge className="ml-1" variant="outline">
-													{bill.saleDate}
-												</Badge>
-											</TableCell>
-											<TableCell>{bill.customerShopName}</TableCell>
-											<TableCell className="text-right">
-												{formatPaiseToINR(bill.totalAmountPaise)}
-											</TableCell>
-											<TableCell className="text-right">
-												<a
-													href={bill.share.whatsappUrl}
-													rel="noopener noreferrer"
-													target="_blank"
-												>
-													<Button size="icon-sm" type="button" variant="ghost">
-														<MessageCircleIcon className="size-4" />
-													</Button>
-												</a>
-											</TableCell>
-										</TableRow>
-									))
-								) : (
-									<TableRow>
-										<TableCell
-											className="text-muted-foreground py-6 text-center"
-											colSpan={4}
-										>
-											No bills yet.
-										</TableCell>
-									</TableRow>
-								)}
-							</TableBody>
-						</Table>
-					</CardContent>
-				</Card>
-			) : null}
+			{showBills ? <RecentBillsCard bills={dashboard.recentBills} /> : null}
 
 			<Dialog
 				onOpenChange={(open) => {
@@ -421,6 +492,12 @@ export default function EmployeeDashboardView({
 					</form>
 				</DialogContent>
 			</Dialog>
+
+			<CreateSaleDialog
+				bucket={saleBucket}
+				onClose={() => setSaleBucket(null)}
+				onSaleCreated={handleSaleCreated}
+			/>
 		</div>
 	);
 }

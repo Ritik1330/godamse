@@ -98,6 +98,7 @@ export function TeamSwitcher() {
 
 		queryClient.clear();
 		await refetchActiveOrg();
+		router.push("/dashboard" as Route);
 		router.refresh();
 		toast.success("Organization switched");
 	};
@@ -135,6 +136,7 @@ export function TeamSwitcher() {
 		setIsCreateOpen(false);
 		queryClient.clear();
 		await Promise.all([refetchOrganizations(), refetchActiveOrg()]);
+		router.push("/dashboard" as Route);
 		router.refresh();
 		toast.success("Organization created and activated");
 	};

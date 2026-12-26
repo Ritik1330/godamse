@@ -1,7 +1,9 @@
 import { Customer } from "@godamse/db/models/customer.model";
 import { CustomerBalance } from "@godamse/db/models/customer-balance.model";
+import { CustomerLedger } from "@godamse/db/models/customer-ledger.model";
 import { Employee } from "@godamse/db/models/employee.model";
 import { Warehouse } from "@godamse/db/models/warehouse.model";
+import { formatPaiseToINR } from "@godamse/utils";
 import { HTTPException } from "hono/http-exception";
 import { escapeRegex } from "../../lib/regex";
 import type {
@@ -181,4 +183,53 @@ export const assignCustomerEmployee = async (
 		},
 		{ upsert: true, new: true, runValidators: true }
 	).lean();
+};
+
+const NON_DIGITS_REGEX = /\D/gu;
+
+export const getCustomerLedger = async (
+	orgId: string,
+	customerId: string,
+	warehouseId?: string
+) => {
+	const customer = await Customer.findOne({ _id: customerId, orgId }).lean();
+	if (!customer) {
+		throw new HTTPException(404, { message: "Customer not found" });
+	}
+
+	const filter: Record<string, unknown> = { orgId, customerId };
+	if (warehouseId) {
+		filter.warehouseId = warehouseId;
+	}
+
+	const [balances, entries] = await Promise.all([
+		CustomerBalance.find(filter).lean(),
+		CustomerLedger.find(filter)
+			.sort({ createdAt: -1, _id: -1 })
+			.limit(100)
+			.lean(),
+	]);
+
+	const totalDuePaise = balances.reduce(
+		(sum, row) => sum + Math.max(0, row.balancePaise),
+		0
+	);
+	const digits = (customer.phone ?? "").replace(NON_DIGITS_REGEX, "");
+	const normalizedPhone = digits.length === 10 ? `91${digits}` : digits;
+	const statementText = [
+		`*${customer.shopName}* — Account Statement`,
+		`Owner: ${customer.name}`,
+		`Total Pending Udhar: *${formatPaiseToINR(totalDuePaise)}*`,
+	].join("\n");
+	const whatsappUrl = normalizedPhone
+		? `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(statementText)}`
+		: `https://wa.me/?text=${encodeURIComponent(statementText)}`;
+
+	return {
+		customer,
+		totalDuePaise,
+		balances,
+		entries,
+		whatsappUrl,
+	};
 };

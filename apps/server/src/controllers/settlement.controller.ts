@@ -1,6 +1,9 @@
+import { EmployeeSettlement } from "@godamse/db/models/employee-settlement.model";
+import { HTTPException } from "hono/http-exception";
 import { getOrgId, getUserId, requireOrg } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiPaginated, apiSuccess } from "../lib/response";
+import { assertWarehouseAccess } from "../modules/access/access.service";
 import {
 	listSettlements,
 	reconcileSettlement,
@@ -26,6 +29,7 @@ export const reconcileSettlementHandler = factory.defineHandler({
 })(requireOrg, async (c, { json }) => {
 	const orgId = getOrgId(c);
 	const userId = getUserId(c);
+	await assertWarehouseAccess(orgId, userId, json.warehouseId);
 	const settlement = await reconcileSettlement(orgId, userId, json);
 	return apiSuccess(settlement, "Settlement reconciled");
 });
@@ -35,6 +39,17 @@ export const submitSettlementHandler = factory.defineHandler({
 	json: submitSettlementSchema,
 })(requireOrg, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
+	const userId = getUserId(c);
+	const existing = await EmployeeSettlement.findOne({
+		_id: param.id,
+		orgId,
+	})
+		.select({ warehouseId: 1 })
+		.lean();
+	if (!existing) {
+		throw new HTTPException(404, { message: "Settlement not found" });
+	}
+	await assertWarehouseAccess(orgId, userId, existing.warehouseId);
 	const settlement = await submitSettlement(orgId, param.id, json);
 	return apiSuccess(settlement, "Settlement submission recorded");
 });

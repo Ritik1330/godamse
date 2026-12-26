@@ -1,9 +1,4 @@
-import {
-	getOrgId,
-	getUserId,
-	requireOrg,
-	requireOrgAdmin,
-} from "../lib/auth-middleware";
+import { getOrgId, getUserId, requireOrgAdmin } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiCreated, apiPaginated, apiSuccess } from "../lib/response";
 import {
@@ -22,7 +17,7 @@ import {
 
 export const listTransfersHandler = factory.defineHandler({
 	query: listTransfersQuerySchema,
-})(requireOrg, async (c, { query }) => {
+})(requireOrgAdmin, async (c, { query }) => {
 	const orgId = getOrgId(c);
 	const { items, total, page, limit } = await listWarehouseTransfers(
 		orgId,
@@ -36,7 +31,7 @@ export const listTransfersHandler = factory.defineHandler({
 });
 
 export const getTransferSummaryHandler = factory.defineHandler({})(
-	requireOrg,
+	requireOrgAdmin,
 	async (c) => {
 		const orgId = getOrgId(c);
 		const summary = await getPendingTransferDuesSummary(orgId);
@@ -46,7 +41,7 @@ export const getTransferSummaryHandler = factory.defineHandler({})(
 
 export const getTransferHandler = factory.defineHandler({
 	param: transferIdParamSchema,
-})(requireOrg, async (c, { param }) => {
+})(requireOrgAdmin, async (c, { param }) => {
 	const orgId = getOrgId(c);
 	const transfer = await getWarehouseTransferById(orgId, param.id);
 	return apiSuccess(transfer, "Warehouse transfer fetched");

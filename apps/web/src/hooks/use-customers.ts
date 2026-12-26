@@ -13,6 +13,8 @@ export const customerQueryKeys = {
 		[...customerQueryKeys.all, "list", params] as const,
 	balances: (params: ListBalancesParams) =>
 		[...customerQueryKeys.all, "balances", params] as const,
+	ledger: (customerId: string, warehouseId?: string) =>
+		[...customerQueryKeys.all, "ledger", customerId, warehouseId] as const,
 };
 
 export const useCustomers = (params: ListMasterParams = {}, enabled = true) =>
@@ -30,6 +32,18 @@ export const useCustomerBalances = (
 		queryKey: customerQueryKeys.balances(params),
 		queryFn: ({ signal }) => customerService.listBalances(params, signal),
 		enabled: enabled && Boolean(params.warehouseId),
+	});
+
+export const useCustomerLedger = (
+	customerId: string,
+	warehouseId?: string,
+	enabled = true
+) =>
+	useQuery({
+		queryKey: customerQueryKeys.ledger(customerId, warehouseId),
+		queryFn: ({ signal }) =>
+			customerService.getLedger(customerId, warehouseId, signal),
+		enabled: Boolean(customerId) && enabled,
 	});
 
 export const useCreateCustomer = () => {

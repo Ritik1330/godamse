@@ -96,6 +96,54 @@ export const assertWarehouseAccess = async (
 	}
 };
 
+export type ActorScope = {
+	employeeId: string | null;
+	isOwnerOrAdmin: boolean;
+	managedWarehouseIds: string[];
+};
+
+export const getActorScope = async (
+	orgId: string,
+	userId: string
+): Promise<ActorScope> => {
+	const role = await getMemberOrgRole(orgId, userId);
+	if (role === "owner" || role === "admin") {
+		return {
+			isOwnerOrAdmin: true,
+			employeeId: null,
+			managedWarehouseIds: [],
+		};
+	}
+
+	const employee = await Employee.findOne({
+		orgId,
+		userId,
+		isActive: true,
+	}).lean();
+	if (!employee) {
+		return {
+			isOwnerOrAdmin: false,
+			employeeId: null,
+			managedWarehouseIds: [],
+		};
+	}
+
+	const managerRows = await EmployeeWarehouse.find({
+		orgId,
+		employeeId: employee._id,
+		role: "MANAGER",
+		isActive: true,
+	})
+		.select({ warehouseId: 1 })
+		.lean();
+
+	return {
+		isOwnerOrAdmin: false,
+		employeeId: employee._id,
+		managedWarehouseIds: managerRows.map((row) => row.warehouseId),
+	};
+};
+
 const ensureActiveOrganization = async (
 	userId: string,
 	orgId: string | null,

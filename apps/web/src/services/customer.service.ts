@@ -49,6 +49,24 @@ export type ListBalancesParams = {
 	warehouseId: string;
 };
 
+export type CustomerLedgerEntry = {
+	_id: string;
+	amountPaise: number;
+	balanceAfterPaise: number;
+	createdAt: string;
+	note?: string | null;
+	paymentMode?: string | null;
+	type: "CREDIT_SALE" | "CREDIT_COLLECTION" | "ADJUSTMENT";
+	warehouseId: string;
+};
+
+export type CustomerLedgerResponse = {
+	customer: CustomerRecord;
+	entries: CustomerLedgerEntry[];
+	totalDuePaise: number;
+	whatsappUrl: string;
+};
+
 export const customerService = {
 	list: (params: ListMasterParams = {}, signal?: AbortSignal) =>
 		apiClient.get<ApiPaginated<CustomerRecord>>(
@@ -90,5 +108,11 @@ export const customerService = {
 		apiClient.patch<ApiSuccess<CustomerBalanceRecord>>(
 			`/customers/${customerId}/assign-employee`,
 			payload
+		),
+	getLedger: (customerId: string, warehouseId?: string, signal?: AbortSignal) =>
+		apiClient.get<ApiSuccess<CustomerLedgerResponse>>(
+			`/customers/${customerId}/ledger`,
+			{ warehouseId },
+			signal
 		),
 };

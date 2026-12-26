@@ -53,31 +53,29 @@ export function WarehouseSidebar({
 			url: `${base}/employees`,
 			icon: <UsersIcon />,
 		},
+		{
+			title: "Dispatch & Sales",
+			url: `${base}/sales`,
+			icon: <ClipboardListIcon />,
+		},
+		{
+			title: "Night Settlements",
+			url: `${base}/settlements`,
+			icon: <WalletIcon />,
+		},
+		{
+			title: "Expenses",
+			url: `${base}/expenses`,
+			icon: <ReceiptIcon />,
+		},
 	];
 
 	if (isOwnerOrAdmin) {
-		navItems.push(
-			{
-				title: "Dispatch & Sales",
-				url: "/owner/sales",
-				icon: <ClipboardListIcon />,
-			},
-			{
-				title: "Night Settlements",
-				url: "/owner/settlements",
-				icon: <WalletIcon />,
-			},
-			{
-				title: "Expenses",
-				url: "/owner/expenses",
-				icon: <ReceiptIcon />,
-			},
-			{
-				title: "Back to Owner Portal",
-				url: "/owner/dashboard",
-				icon: <ArrowLeftIcon />,
-			}
-		);
+		navItems.push({
+			title: "Back to Owner Portal",
+			url: "/owner/dashboard",
+			icon: <ArrowLeftIcon />,
+		});
 	} else if (hasEmployeeProfile) {
 		navItems.push({
 			title: "My Worker View",

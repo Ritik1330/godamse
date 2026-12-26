@@ -1,4 +1,4 @@
-import { getOrgId, requireOrg } from "../lib/auth-middleware";
+import { getOrgId, requireOrg, requireOrgAdmin } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiCreated, apiPaginated, apiSuccess } from "../lib/response";
 import {
@@ -33,7 +33,7 @@ export const getWarehouseHandler = factory.defineHandler({
 
 export const createWarehouseHandler = factory.defineHandler({
 	json: createWarehouseSchema,
-})(requireOrg, async (c, { json }) => {
+})(requireOrgAdmin, async (c, { json }) => {
 	const orgId = getOrgId(c);
 	const warehouse = await createWarehouse(orgId, json);
 	c.status(201);
@@ -43,7 +43,7 @@ export const createWarehouseHandler = factory.defineHandler({
 export const updateWarehouseHandler = factory.defineHandler({
 	param: idParamSchema,
 	json: updateWarehouseSchema,
-})(requireOrg, async (c, { param, json }) => {
+})(requireOrgAdmin, async (c, { param, json }) => {
 	const orgId = getOrgId(c);
 	const warehouse = await updateWarehouse(orgId, param.id, json);
 	return apiSuccess(warehouse, "Warehouse updated");
@@ -51,7 +51,7 @@ export const updateWarehouseHandler = factory.defineHandler({
 
 export const deleteWarehouseHandler = factory.defineHandler({
 	param: idParamSchema,
-})(requireOrg, async (c, { param }) => {
+})(requireOrgAdmin, async (c, { param }) => {
 	const orgId = getOrgId(c);
 	const warehouse = await deactivateWarehouse(orgId, param.id);
 	return apiSuccess(warehouse, "Warehouse deactivated");

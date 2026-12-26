@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { getOrgId, requireOrg } from "../lib/auth-middleware";
 import { factory } from "../lib/factory";
 import { apiCreated, apiPaginated, apiSuccess } from "../lib/response";
@@ -6,6 +7,7 @@ import {
 	createCustomer,
 	deactivateCustomer,
 	getCustomerById,
+	getCustomerLedger,
 	listCustomerBalances,
 	listCustomers,
 	updateCustomer,
@@ -84,4 +86,17 @@ export const assignCustomerEmployeeHandler = factory.defineHandler({
 	const orgId = getOrgId(c);
 	const balance = await assignCustomerEmployee(orgId, param.id, json);
 	return apiSuccess(balance, "Customer route employee updated");
+});
+
+const customerLedgerQuerySchema = z.object({
+	warehouseId: z.string().trim().optional(),
+});
+
+export const getCustomerLedgerHandler = factory.defineHandler({
+	param: idParamSchema,
+	query: customerLedgerQuerySchema,
+})(requireOrg, async (c, { param, query }) => {
+	const orgId = getOrgId(c);
+	const ledger = await getCustomerLedger(orgId, param.id, query.warehouseId);
+	return apiSuccess(ledger, "Customer ledger fetched");
 });

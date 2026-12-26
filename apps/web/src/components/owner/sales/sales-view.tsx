@@ -157,12 +157,16 @@ function SaleShareSheet({ onClose, sale }: SaleShareSheetProps) {
 										{formatPaiseToINR(sale.totalAmountPaise)}
 									</p>
 								</div>
-								<div>
-									<p className="text-muted-foreground text-xs">Gross Profit</p>
-									<p className="font-semibold">
-										{formatPaiseToINR(sale.grossProfitPaise)}
-									</p>
-								</div>
+								{sale.grossProfitPaise === undefined ? null : (
+									<div>
+										<p className="text-muted-foreground text-xs">
+											Gross Profit
+										</p>
+										<p className="font-semibold">
+											{formatPaiseToINR(sale.grossProfitPaise)}
+										</p>
+									</div>
+								)}
 							</CardContent>
 						</Card>
 
@@ -217,8 +221,20 @@ function SaleShareSheet({ onClose, sale }: SaleShareSheetProps) {
 	);
 }
 
-export default function SalesView() {
-	const [filterWarehouseId, setFilterWarehouseId] = useState("__all__");
+const getFilterLabel = (
+	map: Map<string, string>,
+	value: string,
+	fallback: string
+): string => (value === "__all__" ? fallback : (map.get(value) ?? fallback));
+
+type SalesViewProps = {
+	lockedWarehouseId?: string;
+};
+
+export default function SalesView({ lockedWarehouseId }: SalesViewProps = {}) {
+	const [filterWarehouseId, setFilterWarehouseId] = useState(
+		lockedWarehouseId ?? "__all__"
+	);
 	const [filterEmployeeId, setFilterEmployeeId] = useState("__all__");
 	const [isDispatchOpen, setIsDispatchOpen] = useState(false);
 	const [activeSaleBucket, setActiveSaleBucket] =
@@ -234,7 +250,8 @@ export default function SalesView() {
 	);
 
 	const resolvedWarehouseId =
-		filterWarehouseId === "__all__" ? undefined : filterWarehouseId;
+		lockedWarehouseId ??
+		(filterWarehouseId === "__all__" ? undefined : filterWarehouseId);
 	const { data: staffFilterData } = useWarehouseStaff(
 		resolvedWarehouseId ?? "",
 		"all",
@@ -259,14 +276,16 @@ export default function SalesView() {
 	const openBuckets = bucketsData?.data ?? [];
 	const sales = salesData?.data ?? [];
 
-	const warehouseFilterLabel =
-		filterWarehouseId === "__all__"
-			? "All Warehouses"
-			: (warehouseMap.get(filterWarehouseId) ?? "All Warehouses");
-	const employeeFilterLabel =
-		filterEmployeeId === "__all__"
-			? "All Employees"
-			: (staffFilterMap.get(filterEmployeeId) ?? "All Employees");
+	const warehouseFilterLabel = getFilterLabel(
+		warehouseMap,
+		filterWarehouseId,
+		"All Warehouses"
+	);
+	const employeeFilterLabel = getFilterLabel(
+		staffFilterMap,
+		filterEmployeeId,
+		"All Employees"
+	);
 
 	return (
 		<div className="space-y-4">
@@ -285,27 +304,29 @@ export default function SalesView() {
 			</div>
 
 			<div className="flex flex-wrap items-center gap-3">
-				<Select
-					onValueChange={(value) => {
-						setFilterWarehouseId(value ?? "__all__");
-						setFilterEmployeeId("__all__");
-					}}
-					value={filterWarehouseId}
-				>
-					<SelectTrigger className="w-56">
-						<SelectValue placeholder="All Warehouses">
-							{warehouseFilterLabel}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="__all__">All Warehouses</SelectItem>
-						{warehouses.map((wh) => (
-							<SelectItem key={wh._id} value={wh._id}>
-								{wh.name} ({wh.code})
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				{lockedWarehouseId ? null : (
+					<Select
+						onValueChange={(value) => {
+							setFilterWarehouseId(value ?? "__all__");
+							setFilterEmployeeId("__all__");
+						}}
+						value={filterWarehouseId}
+					>
+						<SelectTrigger className="w-56">
+							<SelectValue placeholder="All Warehouses">
+								{warehouseFilterLabel}
+							</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="__all__">All Warehouses</SelectItem>
+							{warehouses.map((wh) => (
+								<SelectItem key={wh._id} value={wh._id}>
+									{wh.name} ({wh.code})
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				)}
 				{resolvedWarehouseId ? (
 					<Select
 						onValueChange={(value) => setFilterEmployeeId(value ?? "__all__")}
@@ -505,6 +526,7 @@ export default function SalesView() {
 			</Tabs>
 
 			<DispatchBucketDialog
+				lockedWarehouseId={lockedWarehouseId}
 				onOpenChange={setIsDispatchOpen}
 				open={isDispatchOpen}
 				warehouses={warehouses}

@@ -26,6 +26,13 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@godamse/ui/components/select";
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@godamse/ui/components/sheet";
 import { Skeleton } from "@godamse/ui/components/skeleton";
 import {
 	Table,
@@ -36,7 +43,7 @@ import {
 	TableRow,
 } from "@godamse/ui/components/table";
 import { formatPaiseToINR, rupeesToPaise } from "@godamse/utils";
-import { IndianRupeeIcon } from "lucide-react";
+import { EyeIcon, IndianRupeeIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useSettlements, useSubmitSettlement } from "@/hooks/use-operations";
@@ -59,10 +66,20 @@ const STATUS_VARIANTS: Record<
 const getErrorMessage = (error: unknown): string =>
 	error instanceof ApiClientError ? error.message : "Something went wrong";
 
-export default function SettlementsView() {
-	const [warehouseFilter, setWarehouseFilter] = useState("__all__");
+type SettlementsViewProps = {
+	lockedWarehouseId?: string;
+};
+
+export default function SettlementsView({
+	lockedWarehouseId,
+}: SettlementsViewProps = {}) {
+	const [warehouseFilter, setWarehouseFilter] = useState(
+		lockedWarehouseId ?? "__all__"
+	);
 	const [statusFilter, setStatusFilter] = useState("__all__");
 	const [submitTarget, setSubmitTarget] =
+		useState<EmployeeSettlementRecord | null>(null);
+	const [detailTarget, setDetailTarget] =
 		useState<EmployeeSettlementRecord | null>(null);
 	const [cashRupees, setCashRupees] = useState("");
 	const [upiRupees, setUpiRupees] = useState("");
@@ -74,8 +91,12 @@ export default function SettlementsView() {
 		warehouses.map((wh) => [wh._id, `${wh.name} (${wh.code})`])
 	);
 
+	const effectiveWarehouseId =
+		lockedWarehouseId ??
+		(warehouseFilter === "__all__" ? undefined : warehouseFilter);
+
 	const { data, isPending } = useSettlements({
-		warehouseId: warehouseFilter === "__all__" ? undefined : warehouseFilter,
+		warehouseId: effectiveWarehouseId,
 		status:
 			statusFilter === "__all__"
 				? undefined
@@ -127,24 +148,26 @@ export default function SettlementsView() {
 			</div>
 
 			<div className="flex flex-wrap gap-3">
-				<Select
-					onValueChange={(value) => setWarehouseFilter(value ?? "__all__")}
-					value={warehouseFilter}
-				>
-					<SelectTrigger className="w-56">
-						<SelectValue placeholder="All Warehouses">
-							{warehouseLabel}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="__all__">All Warehouses</SelectItem>
-						{warehouses.map((wh) => (
-							<SelectItem key={wh._id} value={wh._id}>
-								{wh.name} ({wh.code})
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+				{lockedWarehouseId ? null : (
+					<Select
+						onValueChange={(value) => setWarehouseFilter(value ?? "__all__")}
+						value={warehouseFilter}
+					>
+						<SelectTrigger className="w-56">
+							<SelectValue placeholder="All Warehouses">
+								{warehouseLabel}
+							</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="__all__">All Warehouses</SelectItem>
+							{warehouses.map((wh) => (
+								<SelectItem key={wh._id} value={wh._id}>
+									{wh.name} ({wh.code})
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+				)}
 				<Select
 					onValueChange={(value) => setStatusFilter(value ?? "__all__")}
 					value={statusFilter}
@@ -219,7 +242,16 @@ export default function SettlementsView() {
 													{row.status}
 												</Badge>
 											</TableCell>
-											<TableCell className="text-right">
+											<TableCell className="space-x-1 text-right">
+												<Button
+													onClick={() => setDetailTarget(row)}
+													size="icon-sm"
+													title="View breakdown"
+													type="button"
+													variant="ghost"
+												>
+													<EyeIcon className="size-4" />
+												</Button>
 												{row.status === "SETTLED" ? null : (
 													<Button
 														onClick={() => setSubmitTarget(row)}
@@ -320,6 +352,145 @@ export default function SettlementsView() {
 					</form>
 				</DialogContent>
 			</Dialog>
+			<Sheet
+				onOpenChange={(open) => {
+					if (!open) {
+						setDetailTarget(null);
+					}
+				}}
+				open={Boolean(detailTarget)}
+			>
+				<SheetContent className="overflow-y-auto sm:max-w-md">
+					<SheetHeader>
+						<SheetTitle>
+							Settlement Breakdown — {detailTarget?.employeeName}
+						</SheetTitle>
+						<SheetDescription>
+							{detailTarget?.settlementDate} ·{" "}
+							{detailTarget?.warehouse?.name ?? detailTarget?.warehouseId}
+						</SheetDescription>
+					</SheetHeader>
+					{detailTarget ? (
+						<div className="space-y-4 p-4 text-sm">
+							<Card>
+								<CardHeader className="pb-2">
+									<CardTitle className="text-sm">
+										Stock Reconciliation
+									</CardTitle>
+								</CardHeader>
+								<CardContent className="space-y-1.5">
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">Dispatched</span>
+										<span className="font-medium">
+											{detailTarget.qtyDispatched}
+										</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">Sold</span>
+										<span className="font-medium">{detailTarget.qtySold}</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">Damaged</span>
+										<span className="font-medium">
+											{detailTarget.qtyDamaged}
+										</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">Short</span>
+										<span className="font-medium">{detailTarget.qtyShort}</span>
+									</div>
+									<div className="flex justify-between border-t pt-1.5 font-semibold">
+										<span>Returned to FIFO Batch</span>
+										<span>{detailTarget.qtyReturned}</span>
+									</div>
+								</CardContent>
+							</Card>
+
+							<Card>
+								<CardHeader className="pb-2">
+									<CardTitle className="text-sm">
+										Money Reconciliation
+									</CardTitle>
+								</CardHeader>
+								<CardContent className="space-y-1.5">
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">Cash Sales</span>
+										<span>{formatPaiseToINR(detailTarget.cashDuePaise)}</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">
+											Worker UPI Sales
+										</span>
+										<span>
+											{formatPaiseToINR(detailTarget.workerUpiDuePaise)}
+										</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">
+											Cash Collections
+										</span>
+										<span>
+											{formatPaiseToINR(detailTarget.creditCollectedCashPaise)}
+										</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">
+											Worker UPI Collections
+										</span>
+										<span>
+											{formatPaiseToINR(
+												detailTarget.creditCollectedWorkerUpiPaise
+											)}
+										</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">
+											Shortage Recovery
+										</span>
+										<span>
+											{formatPaiseToINR(detailTarget.shortageRecoveryPaise)}
+										</span>
+									</div>
+									<div className="flex justify-between border-t pt-1.5 font-semibold">
+										<span>Expected Hand Due</span>
+										<span>
+											{formatPaiseToINR(detailTarget.expectedAmountPaise)}
+										</span>
+									</div>
+									<div className="flex justify-between">
+										<span className="text-muted-foreground">
+											Cash + UPI Submitted
+										</span>
+										<span>
+											{formatPaiseToINR(
+												detailTarget.cashSubmittedPaise +
+													detailTarget.workerUpiSubmittedPaise
+											)}
+										</span>
+									</div>
+									<div className="flex justify-between font-semibold">
+										<span>Pending Due</span>
+										<span>
+											{formatPaiseToINR(detailTarget.shortageAmountPaise)}
+										</span>
+									</div>
+									<div className="text-muted-foreground flex justify-between border-t pt-1.5 text-xs">
+										<span>Company Loss (non-worker)</span>
+										<span>
+											{formatPaiseToINR(detailTarget.companyLossPaise)}
+										</span>
+									</div>
+									{detailTarget.utrNote ? (
+										<p className="text-muted-foreground pt-1 text-xs">
+											UTR / Note: {detailTarget.utrNote}
+										</p>
+									) : null}
+								</CardContent>
+							</Card>
+						</div>
+					) : null}
+				</SheetContent>
+			</Sheet>
 		</div>
 	);
 }

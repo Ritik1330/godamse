@@ -22,6 +22,9 @@ import { formatPaiseToINR } from "@godamse/utils";
 import { ArrowLeftIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { useState } from "react";
+import type { DateRangeValue } from "@/components/common/date-range-bar";
+import { DateRangeBar } from "@/components/common/date-range-bar";
 import { useWarehouseDashboard } from "@/hooks/use-operations";
 
 type WarehouseDashboardViewProps = {
@@ -31,7 +34,8 @@ type WarehouseDashboardViewProps = {
 export default function WarehouseDashboardView({
 	warehouseId,
 }: WarehouseDashboardViewProps) {
-	const { data, isPending } = useWarehouseDashboard(warehouseId);
+	const [range, setRange] = useState<DateRangeValue>({});
+	const { data, isPending } = useWarehouseDashboard(warehouseId, range);
 	const dashboard = data?.data;
 
 	if (isPending || !dashboard) {
@@ -72,6 +76,8 @@ export default function WarehouseDashboardView({
 					</Link>
 				</div>
 			</div>
+
+			<DateRangeBar onChange={setRange} value={range} />
 
 			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				<Card>

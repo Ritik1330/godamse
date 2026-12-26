@@ -35,6 +35,7 @@ type DispatchLine = {
 };
 
 type DispatchBucketDialogProps = {
+	lockedWarehouseId?: string;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 	warehouses: WarehouseRecord[];
@@ -53,19 +54,23 @@ const formatCostRange = (minPaise: number, maxPaise: number): string => {
 };
 
 export function DispatchBucketDialog({
+	lockedWarehouseId,
 	onOpenChange,
 	open,
 	warehouses,
 }: DispatchBucketDialogProps) {
 	const [clientRequestId, setClientRequestId] = useState(makeId);
-	const [warehouseId, setWarehouseId] = useState(warehouses[0]?._id ?? "");
+	const [warehouseId, setWarehouseId] = useState(
+		lockedWarehouseId ?? warehouses[0]?._id ?? ""
+	);
 	const [employeeId, setEmployeeId] = useState("");
 	const [note, setNote] = useState("");
 	const [lines, setLines] = useState<DispatchLine[]>([
 		{ id: makeId(), productId: "", qty: "" },
 	]);
 
-	const activeWarehouseId = warehouseId || warehouses[0]?._id || "";
+	const activeWarehouseId =
+		lockedWarehouseId ?? (warehouseId || warehouses[0]?._id || "");
 	const { data: staffData } = useWarehouseStaff(
 		activeWarehouseId,
 		"active",
@@ -165,27 +170,33 @@ export function DispatchBucketDialog({
 					</DialogDescription>
 				</DialogHeader>
 				<form className="space-y-4" onSubmit={handleSubmit}>
-					<div className="grid gap-4 sm:grid-cols-2">
-						<div className="space-y-2">
-							<Label htmlFor="disp-wh">Warehouse</Label>
-							<Select
-								onValueChange={handleWarehouseChange}
-								value={activeWarehouseId}
-							>
-								<SelectTrigger className="w-full" id="disp-wh">
-									<SelectValue placeholder="Select warehouse">
-										{selectedWarehouseLabel}
-									</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									{warehouses.map((wh) => (
-										<SelectItem key={wh._id} value={wh._id}>
-											{wh.name} ({wh.code})
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</div>
+					<div
+						className={
+							lockedWarehouseId ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"
+						}
+					>
+						{lockedWarehouseId ? null : (
+							<div className="space-y-2">
+								<Label htmlFor="disp-wh">Warehouse</Label>
+								<Select
+									onValueChange={handleWarehouseChange}
+									value={activeWarehouseId}
+								>
+									<SelectTrigger className="w-full" id="disp-wh">
+										<SelectValue placeholder="Select warehouse">
+											{selectedWarehouseLabel}
+										</SelectValue>
+									</SelectTrigger>
+									<SelectContent>
+										{warehouses.map((wh) => (
+											<SelectItem key={wh._id} value={wh._id}>
+												{wh.name} ({wh.code})
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</div>
+						)}
 						<div className="space-y-2">
 							<Label htmlFor="disp-emp">Active Worker</Label>
 							<Select

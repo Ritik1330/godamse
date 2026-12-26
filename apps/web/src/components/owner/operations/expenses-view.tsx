@@ -54,9 +54,17 @@ import { ApiClientError } from "@/lib/api";
 const getErrorMessage = (error: unknown): string =>
 	error instanceof ApiClientError ? error.message : "Something went wrong";
 
-export default function ExpensesView() {
+type ExpensesViewProps = {
+	lockedWarehouseId?: string;
+};
+
+export default function ExpensesView({
+	lockedWarehouseId,
+}: ExpensesViewProps = {}) {
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
-	const [warehouseId, setWarehouseId] = useState("__org__");
+	const [warehouseId, setWarehouseId] = useState(
+		lockedWarehouseId ?? "__org__"
+	);
 	const [category, setCategory] = useState("Transport / Freight");
 	const [amountRupees, setAmountRupees] = useState("");
 	const [expenseDate, setExpenseDate] = useState(getTodayDateKey());
@@ -68,7 +76,10 @@ export default function ExpensesView() {
 		warehouses.map((wh) => [wh._id, `${wh.name} (${wh.code})`])
 	);
 
-	const { data, isPending } = useExpenses({ limit: 50 });
+	const { data, isPending } = useExpenses({
+		warehouseId: lockedWarehouseId,
+		limit: 50,
+	});
 	const createMutation = useCreateExpense();
 	const deleteMutation = useDeleteExpense();
 
@@ -87,7 +98,9 @@ export default function ExpensesView() {
 		}
 		try {
 			await createMutation.mutateAsync({
-				warehouseId: warehouseId === "__org__" ? undefined : warehouseId,
+				warehouseId:
+					lockedWarehouseId ??
+					(warehouseId === "__org__" ? undefined : warehouseId),
 				category: category.trim(),
 				amountPaise: rupeesToPaise(amount),
 				expenseDate,
@@ -206,27 +219,29 @@ export default function ExpensesView() {
 						</DialogDescription>
 					</DialogHeader>
 					<form className="space-y-4" onSubmit={handleSubmit}>
-						<div className="space-y-1.5">
-							<Label htmlFor="exp-scope">Scope / Warehouse</Label>
-							<Select
-								onValueChange={(value) => setWarehouseId(value ?? "__org__")}
-								value={warehouseId}
-							>
-								<SelectTrigger className="w-full" id="exp-scope">
-									<SelectValue placeholder="Org-wide Overhead">
-										{selectedWarehouseLabel}
-									</SelectValue>
-								</SelectTrigger>
-								<SelectContent>
-									<SelectItem value="__org__">Org-wide Overhead</SelectItem>
-									{warehouses.map((wh) => (
-										<SelectItem key={wh._id} value={wh._id}>
-											{wh.name} ({wh.code})
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
-						</div>
+						{lockedWarehouseId ? null : (
+							<div className="space-y-1.5">
+								<Label htmlFor="exp-scope">Scope / Warehouse</Label>
+								<Select
+									onValueChange={(value) => setWarehouseId(value ?? "__org__")}
+									value={warehouseId}
+								>
+									<SelectTrigger className="w-full" id="exp-scope">
+										<SelectValue placeholder="Org-wide Overhead">
+											{selectedWarehouseLabel}
+										</SelectValue>
+									</SelectTrigger>
+									<SelectContent>
+										<SelectItem value="__org__">Org-wide Overhead</SelectItem>
+										{warehouses.map((wh) => (
+											<SelectItem key={wh._id} value={wh._id}>
+												{wh.name} ({wh.code})
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							</div>
+						)}
 						<div className="grid gap-3 sm:grid-cols-2">
 							<div className="space-y-1.5">
 								<Label htmlFor="exp-cat">Category</Label>

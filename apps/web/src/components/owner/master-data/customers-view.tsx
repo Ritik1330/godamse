@@ -26,6 +26,13 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@godamse/ui/components/select";
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@godamse/ui/components/sheet";
 import { Skeleton } from "@godamse/ui/components/skeleton";
 import { Switch } from "@godamse/ui/components/switch";
 import {
@@ -43,7 +50,12 @@ import {
 	TabsTrigger,
 } from "@godamse/ui/components/tabs";
 import { formatPaiseToINR } from "@godamse/utils";
-import { PencilIcon, PlusIcon } from "lucide-react";
+import {
+	HistoryIcon,
+	MessageCircleIcon,
+	PencilIcon,
+	PlusIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ToggleActiveButton } from "@/components/owner/toggle-active-button";
@@ -51,6 +63,7 @@ import {
 	useAssignCustomerEmployee,
 	useCreateCustomer,
 	useCustomerBalances,
+	useCustomerLedger,
 	useCustomers,
 	useDeactivateCustomer,
 	useUpdateCustomer,
@@ -66,10 +79,324 @@ const EMPTY_FORM = {
 	phone: "",
 	gstin: "",
 	address: "",
+	warehouseId: "",
+	assignedEmployeeId: "",
 };
+
+type CustomerLedgerSheetProps = {
+	customer: CustomerRecord | null;
+	onClose: () => void;
+};
+
+function CustomerLedgerSheet({ customer, onClose }: CustomerLedgerSheetProps) {
+	const { data, isPending } = useCustomerLedger(
+		customer?._id ?? "",
+		undefined,
+		Boolean(customer)
+	);
+	const ledger = data?.data;
+
+	return (
+		<Sheet
+			onOpenChange={(open) => {
+				if (!open) {
+					onClose();
+				}
+			}}
+			open={Boolean(customer)}
+		>
+			<SheetContent className="overflow-y-auto sm:max-w-lg">
+				<SheetHeader>
+					<SheetTitle>{customer?.shopName ?? "Shop"} — Udhar Ledger</SheetTitle>
+					<SheetDescription>
+						{customer?.name} {customer?.phone ? `· ${customer.phone}` : ""}
+					</SheetDescription>
+				</SheetHeader>
+				<div className="space-y-4 p-4">
+					{isPending || !ledger ? (
+						<Skeleton className="h-40 w-full" />
+					) : (
+						<>
+							<Card>
+								<CardContent className="flex flex-wrap items-center justify-between gap-3 pt-4">
+									<div>
+										<p className="text-muted-foreground text-xs">
+											Total Pending Udhar
+										</p>
+										<p className="text-2xl font-bold">
+											{formatPaiseToINR(ledger.totalDuePaise)}
+										</p>
+									</div>
+									<a
+										href={ledger.whatsappUrl}
+										rel="noopener noreferrer"
+										target="_blank"
+									>
+										<Button size="sm" type="button" variant="outline">
+											<MessageCircleIcon className="mr-1.5 size-4" />
+											Send Statement
+										</Button>
+									</a>
+								</CardContent>
+							</Card>
+
+							<Card>
+								<CardHeader className="pb-2">
+									<CardTitle className="text-sm">Transactions</CardTitle>
+								</CardHeader>
+								<CardContent className="space-y-2 text-sm">
+									{ledger.entries.length > 0 ? (
+										ledger.entries.map((entry) => (
+											<div
+												className="flex items-center justify-between border-b pb-2 last:border-0 last:pb-0"
+												key={entry._id}
+											>
+												<div>
+													<p className="font-medium">
+														{entry.type === "CREDIT_SALE"
+															? "Credit Bill"
+															: "Collection"}
+													</p>
+													<p className="text-muted-foreground text-xs">
+														{new Date(entry.createdAt).toLocaleDateString(
+															"en-IN"
+														)}
+														{entry.note ? ` · ${entry.note}` : ""}
+													</p>
+												</div>
+												<div className="text-right">
+													<p className="font-semibold">
+														{entry.amountPaise > 0 ? "+" : ""}
+														{formatPaiseToINR(entry.amountPaise)}
+													</p>
+													<p className="text-muted-foreground text-xs">
+														Bal: {formatPaiseToINR(entry.balanceAfterPaise)}
+													</p>
+												</div>
+											</div>
+										))
+									) : (
+										<p className="text-muted-foreground text-xs">
+											No credit transactions yet.
+										</p>
+									)}
+								</CardContent>
+							</Card>
+						</>
+					)}
+				</div>
+			</SheetContent>
+		</Sheet>
+	);
+}
 
 const getErrorMessage = (error: unknown): string =>
 	error instanceof ApiClientError ? error.message : "Something went wrong";
+
+type CustomerFormState = typeof EMPTY_FORM;
+
+type CustomerInitAssignmentFieldsProps = {
+	form: CustomerFormState;
+	formStaff: Array<{
+		employee?: { name: string } | null;
+		employeeId: string;
+	}>;
+	formStaffMap: Map<string, string>;
+	onChange: (next: CustomerFormState) => void;
+	warehouseMap: Map<string, string>;
+	warehouses: Array<{ _id: string; code: string; name: string }>;
+};
+
+function CustomerInitAssignmentFields({
+	form,
+	formStaff,
+	formStaffMap,
+	onChange,
+	warehouseMap,
+	warehouses,
+}: CustomerInitAssignmentFieldsProps) {
+	const initWarehouseLabel = form.warehouseId
+		? (warehouseMap.get(form.warehouseId) ?? "None")
+		: "None";
+	const initEmployeeLabel = form.assignedEmployeeId
+		? (formStaffMap.get(form.assignedEmployeeId) ?? "Unassigned")
+		: "Unassigned";
+
+	return (
+		<div className="grid gap-4 sm:grid-cols-2">
+			<div className="space-y-2">
+				<Label htmlFor="cust-init-wh">Initial Warehouse (optional)</Label>
+				<Select
+					onValueChange={(value) => {
+						onChange({
+							...form,
+							warehouseId: !value || value === "__none__" ? "" : value,
+							assignedEmployeeId: "",
+						});
+					}}
+					value={form.warehouseId || "__none__"}
+				>
+					<SelectTrigger className="w-full" id="cust-init-wh">
+						<SelectValue placeholder="None">{initWarehouseLabel}</SelectValue>
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="__none__">None</SelectItem>
+						{warehouses.map((wh) => (
+							<SelectItem key={wh._id} value={wh._id}>
+								{wh.name} ({wh.code})
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</div>
+			<div className="space-y-2">
+				<Label htmlFor="cust-init-emp">Assigned Employee (optional)</Label>
+				<Select
+					disabled={!form.warehouseId}
+					onValueChange={(value) => {
+						onChange({
+							...form,
+							assignedEmployeeId: !value || value === "__none__" ? "" : value,
+						});
+					}}
+					value={form.assignedEmployeeId || "__none__"}
+				>
+					<SelectTrigger className="w-full" id="cust-init-emp">
+						<SelectValue placeholder="Unassigned">
+							{initEmployeeLabel}
+						</SelectValue>
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="__none__">Unassigned</SelectItem>
+						{formStaff.map((staff) => (
+							<SelectItem key={staff.employeeId} value={staff.employeeId}>
+								{staff.employee?.name ?? staff.employeeId}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</div>
+		</div>
+	);
+}
+
+const buildCustomerBasePayload = (form: CustomerFormState) => ({
+	shopName: form.shopName.trim(),
+	name: form.name.trim(),
+	phone: form.phone.trim() || undefined,
+	gstin: form.gstin.trim().toUpperCase() || undefined,
+	address: form.address.trim() || undefined,
+});
+
+type CustomerBalancesContentProps = {
+	activeStaff: Array<{
+		employee?: { name: string } | null;
+		employeeId: string;
+	}>;
+	activeWarehouseId: string;
+	balances: Array<{
+		_id: string;
+		assignedEmployeeId?: string | null;
+		balancePaise: number;
+		customer?: { shopName: string } | null;
+		customerId: string;
+	}>;
+	isBalancesPending: boolean;
+	onAssignEmployee: (
+		customerId: string,
+		assignedEmployeeId: string | null
+	) => Promise<void>;
+	staffMap: Map<string, string>;
+};
+
+function CustomerBalancesContent({
+	activeStaff,
+	activeWarehouseId,
+	balances,
+	isBalancesPending,
+	onAssignEmployee,
+	staffMap,
+}: CustomerBalancesContentProps) {
+	if (!activeWarehouseId) {
+		return (
+			<p className="text-muted-foreground py-8 text-center text-sm">
+				Create a warehouse first to view shop balances.
+			</p>
+		);
+	}
+	if (isBalancesPending) {
+		return <Skeleton className="h-40 w-full" />;
+	}
+
+	return (
+		<Table>
+			<TableHeader>
+				<TableRow>
+					<TableHead>Shop</TableHead>
+					<TableHead>Assigned Employee</TableHead>
+					<TableHead className="text-right">Balance Due</TableHead>
+				</TableRow>
+			</TableHeader>
+			<TableBody>
+				{balances.length > 0 ? (
+					balances.map((entry) => {
+						const assignedLabel = entry.assignedEmployeeId
+							? (staffMap.get(entry.assignedEmployeeId) ?? "Unassigned")
+							: "Unassigned";
+
+						return (
+							<TableRow key={entry._id}>
+								<TableCell className="font-medium">
+									{entry.customer?.shopName ?? entry.customerId}
+								</TableCell>
+								<TableCell>
+									<Select
+										onValueChange={(value) => {
+											onAssignEmployee(
+												entry.customerId,
+												value === "__unassigned__" ? null : value
+											);
+										}}
+										value={entry.assignedEmployeeId ?? "__unassigned__"}
+									>
+										<SelectTrigger className="w-48">
+											<SelectValue placeholder="Unassigned">
+												{assignedLabel}
+											</SelectValue>
+										</SelectTrigger>
+										<SelectContent>
+											<SelectItem value="__unassigned__">Unassigned</SelectItem>
+											{activeStaff.map((staff) => (
+												<SelectItem
+													key={staff.employeeId}
+													value={staff.employeeId}
+												>
+													{staff.employee?.name ?? staff.employeeId}
+												</SelectItem>
+											))}
+										</SelectContent>
+									</Select>
+								</TableCell>
+								<TableCell className="text-right font-medium">
+									{formatPaiseToINR(entry.balancePaise)}
+								</TableCell>
+							</TableRow>
+						);
+					})
+				) : (
+					<TableRow>
+						<TableCell
+							className="text-muted-foreground py-8 text-center"
+							colSpan={3}
+						>
+							No balances recorded for this warehouse yet.
+						</TableCell>
+					</TableRow>
+				)}
+			</TableBody>
+		</Table>
+	);
+}
 
 export default function CustomersView() {
 	const [search, setSearch] = useState("");
@@ -78,6 +405,7 @@ export default function CustomersView() {
 	const [onlyDue, setOnlyDue] = useState(false);
 	const [isDialogOpen, setIsDialogOpen] = useState(false);
 	const [editing, setEditing] = useState<CustomerRecord | null>(null);
+	const [ledgerTarget, setLedgerTarget] = useState<CustomerRecord | null>(null);
 	const [form, setForm] = useState(EMPTY_FORM);
 
 	const { data, isPending } = useCustomers({
@@ -125,6 +453,19 @@ export default function CustomersView() {
 	const updateMutation = useUpdateCustomer();
 	const deactivateMutation = useDeactivateCustomer();
 
+	const { data: formStaffData } = useWarehouseStaff(
+		form.warehouseId,
+		"active",
+		isDialogOpen && !editing && Boolean(form.warehouseId)
+	);
+	const formStaff = formStaffData?.data ?? [];
+	const formStaffMap = new Map(
+		formStaff.map((staff) => [
+			staff.employeeId,
+			staff.employee?.name ?? staff.employeeId,
+		])
+	);
+
 	const openCreate = () => {
 		setEditing(null);
 		setForm(EMPTY_FORM);
@@ -139,26 +480,29 @@ export default function CustomersView() {
 			phone: record.phone ?? "",
 			gstin: record.gstin ?? "",
 			address: record.address ?? "",
+			warehouseId: "",
+			assignedEmployeeId: "",
 		});
 		setIsDialogOpen(true);
 	};
 
 	const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		const payload = {
-			shopName: form.shopName.trim(),
-			name: form.name.trim(),
-			phone: form.phone.trim() || undefined,
-			gstin: form.gstin.trim().toUpperCase() || undefined,
-			address: form.address.trim() || undefined,
-		};
+		const basePayload = buildCustomerBasePayload(form);
 
 		try {
 			if (editing) {
-				await updateMutation.mutateAsync({ id: editing._id, payload });
+				await updateMutation.mutateAsync({
+					id: editing._id,
+					payload: basePayload,
+				});
 				toast.success("Customer updated");
 			} else {
-				await createMutation.mutateAsync(payload);
+				await createMutation.mutateAsync({
+					...basePayload,
+					warehouseId: form.warehouseId || undefined,
+					assignedEmployeeId: form.assignedEmployeeId || undefined,
+				});
 				toast.success("Customer created");
 			}
 			setIsDialogOpen(false);
@@ -184,92 +528,25 @@ export default function CustomersView() {
 		}
 	};
 
+	const handleAssignEmployee = async (
+		customerId: string,
+		assignedEmployeeId: string | null
+	) => {
+		try {
+			await assignMutation.mutateAsync({
+				customerId,
+				warehouseId: activeWarehouseId,
+				assignedEmployeeId,
+			});
+			toast.success("Route employee updated");
+		} catch (error) {
+			toast.error(getErrorMessage(error));
+		}
+	};
+
 	const customers = data?.data ?? [];
 	const balances = balancesData?.data ?? [];
 	const isSaving = createMutation.isPending || updateMutation.isPending;
-
-	let balancesContent = (
-		<Table>
-			<TableHeader>
-				<TableRow>
-					<TableHead>Shop</TableHead>
-					<TableHead>Assigned Employee</TableHead>
-					<TableHead className="text-right">Balance Due</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{balances.length > 0 ? (
-					balances.map((entry) => (
-						<TableRow key={entry._id}>
-							<TableCell className="font-medium">
-								{entry.customer?.shopName ?? entry.customerId}
-							</TableCell>
-							<TableCell>
-								<Select
-									onValueChange={async (value) => {
-										try {
-											await assignMutation.mutateAsync({
-												customerId: entry.customerId,
-												warehouseId: activeWarehouseId,
-												assignedEmployeeId:
-													value === "__unassigned__" ? null : value,
-											});
-											toast.success("Route employee updated");
-										} catch (error) {
-											toast.error(getErrorMessage(error));
-										}
-									}}
-									value={entry.assignedEmployeeId ?? "__unassigned__"}
-								>
-									<SelectTrigger className="w-48">
-										<SelectValue placeholder="Unassigned">
-											{entry.assignedEmployeeId
-												? (staffMap.get(entry.assignedEmployeeId) ??
-													"Unassigned")
-												: "Unassigned"}
-										</SelectValue>
-									</SelectTrigger>
-									<SelectContent>
-										<SelectItem value="__unassigned__">Unassigned</SelectItem>
-										{activeStaff.map((staff) => (
-											<SelectItem
-												key={staff.employeeId}
-												value={staff.employeeId}
-											>
-												{staff.employee?.name ?? staff.employeeId}
-											</SelectItem>
-										))}
-									</SelectContent>
-								</Select>
-							</TableCell>
-							<TableCell className="text-right font-medium">
-								{formatPaiseToINR(entry.balancePaise)}
-							</TableCell>
-						</TableRow>
-					))
-				) : (
-					<TableRow>
-						<TableCell
-							className="text-muted-foreground py-8 text-center"
-							colSpan={3}
-						>
-							No balances recorded for this warehouse yet.
-						</TableCell>
-					</TableRow>
-				)}
-			</TableBody>
-		</Table>
-	);
-
-	if (!activeWarehouseId) {
-		balancesContent = (
-			<p className="text-muted-foreground py-8 text-center text-sm">
-				Create a warehouse first to view shop balances.
-			</p>
-		);
-	} else if (isBalancesPending) {
-		balancesContent = <Skeleton className="h-40 w-full" />;
-	}
 
 	return (
 		<div className="space-y-4">
@@ -357,6 +634,15 @@ export default function CustomersView() {
 													</TableCell>
 													<TableCell className="space-x-1 text-right">
 														<Button
+															onClick={() => setLedgerTarget(customer)}
+															size="icon-sm"
+															title="View udhar ledger"
+															type="button"
+															variant="ghost"
+														>
+															<HistoryIcon className="size-4" />
+														</Button>
+														<Button
 															onClick={() => openEdit(customer)}
 															size="icon-sm"
 															type="button"
@@ -430,7 +716,16 @@ export default function CustomersView() {
 								</div>
 							</div>
 						</CardHeader>
-						<CardContent>{balancesContent}</CardContent>
+						<CardContent>
+							<CustomerBalancesContent
+								activeStaff={activeStaff}
+								activeWarehouseId={activeWarehouseId}
+								balances={balances}
+								isBalancesPending={isBalancesPending}
+								onAssignEmployee={handleAssignEmployee}
+								staffMap={staffMap}
+							/>
+						</CardContent>
 					</Card>
 				</TabsContent>
 			</Tabs>
@@ -499,6 +794,16 @@ export default function CustomersView() {
 								value={form.address}
 							/>
 						</div>
+						{editing ? null : (
+							<CustomerInitAssignmentFields
+								form={form}
+								formStaff={formStaff}
+								formStaffMap={formStaffMap}
+								onChange={setForm}
+								warehouseMap={warehouseMap}
+								warehouses={warehouses}
+							/>
+						)}
 						<DialogFooter>
 							<Button
 								onClick={() => setIsDialogOpen(false)}
@@ -514,6 +819,11 @@ export default function CustomersView() {
 					</form>
 				</DialogContent>
 			</Dialog>
+
+			<CustomerLedgerSheet
+				customer={ledgerTarget}
+				onClose={() => setLedgerTarget(null)}
+			/>
 		</div>
 	);
 }
